@@ -42,6 +42,9 @@ set_source_files_properties(${_force} PROPERTIES
 target_link_libraries(lxr_engine PRIVATE m)
 
 option(LXR_ENGINE_TESTS "Build engine tests" ON)
+if(LXR_ENGINE_TESTS AND NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  enable_testing()
+endif()
 if(LXR_ENGINE_TESTS)
   enable_testing()
   add_executable(engine_render_test tests/render_test.c)

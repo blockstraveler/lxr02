@@ -24,6 +24,9 @@ void  host_engine_loadKit(const uint8_t *params);
 void  host_engine_loadInitKit(void);
 void  host_engine_setFaderVolume(uint8_t idx, float v);
 void  host_setFaderVolume(uint8_t idx, float v);
+void  host_setOut2Connected(int connected);
+/* 0: no second output bus, firmware reroutes "Out 2" voices to main */
+void  host_engine_setOut2Connected(int connected);
 const void *host_engine_voiceStatePtr(void);
 
 #ifdef __cplusplus

@@ -15,12 +15,14 @@ typedef enum { RESET = 0, SET = 1 } FlagStatus, ITStatus;
 typedef enum { GPIO_PIN_RESET = 0, GPIO_PIN_SET } GPIO_PinState;
 
 typedef struct { volatile uint32_t IDR, ODR, BSRR; } GPIO_TypeDef;
-extern GPIO_TypeDef host_gpio_all_high;
-#define GPIOA (&host_gpio_all_high)
-#define GPIOB (&host_gpio_all_high)
-#define GPIOC (&host_gpio_all_high)
-#define GPIOD (&host_gpio_all_high)
-#define GPIOE (&host_gpio_all_high)
+/* Port B/D input bits are the output-jack detect switches the mixer reads;
+ * the host sets them to say which plugin outputs are active. */
+extern GPIO_TypeDef host_gpio[5];
+#define GPIOA (&host_gpio[0])
+#define GPIOB (&host_gpio[1])
+#define GPIOC (&host_gpio[2])
+#define GPIOD (&host_gpio[3])
+#define GPIOE (&host_gpio[4])
 #define GPIO_PIN_0 0x0001u
 #define GPIO_PIN_1 0x0002u
 #define GPIO_PIN_2 0x0004u

@@ -25,8 +25,8 @@ void paramToModTargetInit();
 uint8_t getNumModTargets();
 
 static uint32_t s_nullParam[2];
-static int16_t s_out1[OUTPUT_DMA_SIZE * 2];
-static int16_t s_out2[OUTPUT_DMA_SIZE * 2];
+static int16_t s_out1[OUTPUT_DMA_SIZE * 2];   /* DAC1: main out */
+static int16_t s_out2[OUTPUT_DMA_SIZE * 2];   /* DAC2: out 2 */
 
 /* Same routing as preset_sendDrumsetParametersImmediate(): params < 128 go
  * through MIDI_CC with the +1 offset, the rest through CC_2. */
@@ -144,18 +144,21 @@ void host_engine_midi(uint8_t status, uint8_t d1, uint8_t d2)
 }
 
 void host_engine_setFaderVolume(uint8_t idx, float v) { host_setFaderVolume(idx, v); }
+void host_engine_setOut2Connected(int c)              { host_setOut2Connected(c); }
 
 void host_engine_render(float *mainL, float *mainR, float *out2L, float *out2R)
 {
 	systick_ticks++;
-	/* USE_DAC2 path of soundengine_calcNextSampleBlock(): output = DAC2 (main), output2 = DAC1 (out 2) */
-	mixer_calcNextSampleBlock(s_out1, s_out2);
+	/* mixer_calcNextSampleBlock(output, output2): routing "St1"/DAC1 (the
+	 * default, main out) is written to output2, "St2"/DAC2 (out 2) to output. */
+	mixer_calcNextSampleBlock(s_out2, s_out1);
 	const float k = 1.f / 32768.f;
 	for (int i = 0; i < OUTPUT_DMA_SIZE; i++) {
 		mainL[i] = s_out1[2 * i]     * k;
 		mainR[i] = s_out1[2 * i + 1] * k;
 		out2L[i] = s_out2[2 * i]     * k;
 		out2R[i] = s_out2[2 * i + 1] * k;
+		/* s_out1 holds DAC1 = main, s_out2 holds DAC2 = out 2 (see call above) */
 	}
 }
 

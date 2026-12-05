@@ -16,8 +16,11 @@
 #include "Soundengine/USB/usb_manager.h"
 #include "IO/adcPots.h"
 #include "host_engine.h"
+#include "main.h"
 
-GPIO_TypeDef host_gpio_all_high = { 0xFFFFFFFFu, 0, 0 };   /* all output jacks "plugged" */
+GPIO_TypeDef host_gpio[5] = {           /* all output jacks "plugged" */
+	{ 0xFFFFFFFFu, 0, 0 }, { 0xFFFFFFFFu, 0, 0 }, { 0xFFFFFFFFu, 0, 0 },
+	{ 0xFFFFFFFFu, 0, 0 }, { 0xFFFFFFFFu, 0, 0 } };
 FPU_Type     host_fpu;
 DWT_Type     host_dwt;
 RNG_HandleTypeDef hrng;
@@ -73,3 +76,11 @@ void     sync_midiStartStop(uint8_t s)                { (void)s; }
 void uart_sendFrontpanelByte(uint8_t d) { (void)d; }
 void uart_sendMidi(MidiMsg m)           { (void)m; }
 void usb_sendMidi(MidiMsg m)            { (void)m; }
+
+/* Out 2 = DAC2 jacks (switch_l2/r2). When the host has no second output bus,
+ * "unplug" them so the firmware's own fallback routes everything to main. */
+void host_setOut2Connected(int connected)
+{
+	if (connected) { switch_l2_GPIO_Port->IDR |=  (switch_l2_Pin | switch_r2_Pin); }
+	else           { switch_l2_GPIO_Port->IDR &= ~(uint32_t)(switch_l2_Pin | switch_r2_Pin); }
+}
