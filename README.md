@@ -56,26 +56,26 @@ the tests build there too.
 ## Code signing and notarization (GitHub Actions)
 
 `.github/workflows/build.yml` builds a universal (arm64 + x86_64) binary on a macOS runner and runs
-the tests and `auval`. It then signs the VST3, AU and app with your Developer ID, builds a `.pkg`
-installer, and notarizes and staples it. The results are uploaded as the `Tincture-macOS` build
-artifact.
+the tests and `auval`. It signs the VST3, AU and app with your **Developer ID Application**
+certificate (hardened runtime, secure timestamp), notarizes them with an App Store Connect API key,
+staples the tickets, and uploads zips plus an (unsigned) `.pkg` installer as the `Tincture-macOS`
+build artifact. Signing and notarizing are done by `scripts/ci-codesign.sh` and
+`scripts/ci-notarize.sh`, the same scripts and secret names as the other plug-in repositories.
 
-**Never commit certificates or private keys. This repository is public.** Add them as repository
-secrets instead (*Settings → Secrets and variables → Actions*):
+**Never commit certificates or private keys.** Add them as repository secrets instead
+(*Settings → Secrets and variables → Actions*):
 
 | Secret | Value |
 |---|---|
-| `MACOS_CERT_P12_BASE64` | your **Developer ID Application** certificate + private key, exported from Keychain Access as `.p12`, then `base64 -i cert.p12 \| pbcopy` |
+| `MACOS_CERT_P12` | your **Developer ID Application** certificate + private key, exported from Keychain Access as `.p12`, then `base64 -i cert.p12 \| pbcopy` |
 | `MACOS_CERT_PASSWORD` | the password you set when exporting that `.p12` |
-| `MACOS_INSTALLER_CERT_P12_BASE64` | *(optional, needed for a signed/notarized .pkg)* **Developer ID Installer** certificate as base64 `.p12` |
-| `MACOS_INSTALLER_CERT_PASSWORD` | its export password |
-| `APPLE_ID` | the Apple ID email of your developer account (for notarization) |
-| `APPLE_APP_PASSWORD` | an [app-specific password](https://support.apple.com/en-us/102654) for that Apple ID |
-| `APPLE_TEAM_ID` | your 10-character Team ID |
+| `NOTARY_KEY_P8` | your App Store Connect API key (`AuthKey_XXXXXXXXXX.p8`) as base64: `base64 -i AuthKey_XXXXXXXXXX.p8 \| pbcopy` |
+| `NOTARY_KEY_ID` | that key's ID (the `XXXXXXXXXX` part) |
+| `NOTARY_ISSUER_ID` | the Issuer ID shown above the key list in App Store Connect → Users and Access → Integrations |
 
-Without these secrets the workflow still builds and tests, but produces unsigned bundles.
-To sign locally instead, run `packaging/sign_and_package.sh` with the same values as environment
-variables (see the header of that script).
+Without the certificate secrets the workflow still builds and tests, but the bundles are only
+ad-hoc signed; without the notary secrets they are signed but not notarized.
+`packaging/sign_and_package.sh` can still sign locally with `APP_IDENTITY` set (see its header).
 
 ## Repository layout
 
