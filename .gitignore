@@ -1,0 +1,10 @@
+build/
+build-*/
+*.wav
+.DS_Store
+# Signing material must never be committed (this repository is public).
+*.p12
+*.cer
+*.key
+*.mobileprovision
+*.provisionprofile
