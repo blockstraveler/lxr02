@@ -58,8 +58,13 @@ target_link_libraries(Tincture
         juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# LTO only where the toolchain's linker handles LLVM bitcode in static
+# archives out of the box (Apple ld64). GNU ld on Linux does not.
+if(APPLE)
+    target_link_libraries(Tincture PUBLIC juce::juce_recommended_lto_flags)
+endif()
 
 # ---- tests -------------------------------------------------------------------
 option(TINCTURE_TESTS "Build the headless plugin tests" ON)

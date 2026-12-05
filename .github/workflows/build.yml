@@ -26,7 +26,9 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
   macos:
-    runs-on: macos-14
+    # Override with a repository variable MACOS_RUNNER (e.g. macos-15, or a
+    # self-hosted runner label) if this image is not available to your account.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
     env:
       ARTEFACTS: build/Tincture_artefacts/Release
     steps:
