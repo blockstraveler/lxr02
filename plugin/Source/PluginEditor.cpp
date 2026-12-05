@@ -3,16 +3,16 @@
 
 namespace
 {
-    const juce::Colour bg       { 0xff15181d };
-    const juce::Colour card     { 0xff1f242b };
-    const juce::Colour cardEdge { 0xff2c333c };
-    const juce::Colour textDim  { 0xff8b95a1 };
-    const juce::Colour textHi   { 0xffe8ecf0 };
+    // Monochrome: black and white, greys only for secondary text and tracks.
+    const juce::Colour bg       { 0xff000000 };
+    const juce::Colour card     { 0xff000000 };
+    const juce::Colour cardEdge { 0xffffffff };
+    const juce::Colour track    { 0xff3a3a3a };
+    const juce::Colour textDim  { 0xff9a9a9a };
+    const juce::Colour textHi   { 0xffffffff };
 
     const juce::Colour voiceColours[] = {
-        juce::Colour (0xffe8a33d), juce::Colour (0xffe07a3f), juce::Colour (0xffd65a5a),
-        juce::Colour (0xff5fb3a8), juce::Colour (0xff6e9ee0), juce::Colour (0xffa685e0),
-        juce::Colour (0xffc785c0), juce::Colour (0xff9aa5b1) };
+        textHi, textHi, textHi, textHi, textHi, textHi, textHi, textHi };
 
     const char* const sectionOrder[] = { "Osc", "FM", "Amp EG", "Mod EG", "Click", "Filter",
                                          "LFO", "Velocity", "Mix", "FX", "Global" };
@@ -35,23 +35,100 @@ namespace
 DrumSynthLookAndFeel::DrumSynthLookAndFeel()
 {
     setColour (juce::ResizableWindow::backgroundColourId, bg);
-    setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff171b20));
+    setColour (juce::ComboBox::backgroundColourId, bg);
     setColour (juce::ComboBox::outlineColourId, cardEdge);
     setColour (juce::ComboBox::textColourId, textHi);
     setColour (juce::ComboBox::arrowColourId, textDim);
-    setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff1b2026));
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, juce::Colour (0xff2e3640));
-    setColour (juce::TextButton::buttonColourId, juce::Colour (0xff222830));
-    setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff343d48));
-    setColour (juce::TextButton::textColourOffId, textDim);
-    setColour (juce::TextButton::textColourOnId, textHi);
+    setColour (juce::PopupMenu::backgroundColourId, bg);
+    setColour (juce::PopupMenu::textColourId, textHi);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, textHi);
+    setColour (juce::PopupMenu::highlightedTextColourId, bg);
+    setColour (juce::TextButton::buttonColourId, bg);
+    setColour (juce::TextButton::buttonOnColourId, textHi);
+    setColour (juce::TextButton::textColourOffId, textHi);
+    setColour (juce::TextButton::textColourOnId, bg);
+    setColour (juce::Label::textColourId, textHi);
+    setColour (juce::Label::outlineWhenEditingColourId, textHi);
+    setColour (juce::TextEditor::backgroundColourId, bg);
+    setColour (juce::TextEditor::textColourId, textHi);
+    setColour (juce::TextEditor::highlightColourId, juce::Colour (0xff555555));
+    setColour (juce::TextEditor::outlineColourId, textHi);
+    setColour (juce::TextEditor::focusedOutlineColourId, textHi);
+    setColour (juce::CaretComponent::caretColourId, textHi);
+    setColour (juce::AlertWindow::backgroundColourId, bg);
+    setColour (juce::AlertWindow::textColourId, textHi);
+    setColour (juce::AlertWindow::outlineColourId, textHi);
+    setColour (juce::Slider::rotarySliderFillColourId, textHi);
+    setColour (juce::Slider::trackColourId, textHi);
     setColour (juce::Slider::textBoxTextColourId, textHi);
     setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     setColour (juce::ToggleButton::textColourId, textHi);
-    setColour (juce::ToggleButton::tickColourId, accent);
+    setColour (juce::ToggleButton::tickColourId, textHi);
     setColour (juce::ToggleButton::tickDisabledColourId, textDim);
-    setColour (juce::ScrollBar::thumbColourId, cardEdge);
+    setColour (juce::ScrollBar::thumbColourId, textHi);
 }
+
+// ---- square-cornered widgets ------------------------------------------------
+void DrumSynthLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&,
+                                                 bool over, bool down)
+{
+    const auto r = b.getLocalBounds().toFloat();
+    const bool on = b.getToggleState() || down;
+    g.setColour (on ? textHi : (over ? juce::Colour (0xff1c1c1c) : bg));
+    g.fillRect (r);
+    g.setColour (textHi);
+    g.drawRect (r, 1.f);
+}
+
+juce::Font DrumSynthLookAndFeel::getTextButtonFont (juce::TextButton&, int h)
+{
+    return juce::Font (juce::FontOptions (juce::jmin (13.f, (float) h * 0.55f)));
+}
+
+void DrumSynthLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox&)
+{
+    g.setColour (bg);
+    g.fillRect (0, 0, w, h);
+    g.setColour (textHi);
+    g.drawRect (0, 0, w, h, 1);
+    juce::Path arrow;
+    const float ax = (float) w - 14.f, ay = (float) h * 0.5f;
+    arrow.addTriangle (ax - 4.f, ay - 2.f, ax + 4.f, ay - 2.f, ax, ay + 3.f);
+    g.fillPath (arrow);
+}
+
+void DrumSynthLookAndFeel::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
+{
+    label.setBounds (1, 1, box.getWidth() - 24, box.getHeight() - 2);
+    label.setFont (juce::Font (juce::FontOptions (13.f)));
+}
+
+void DrumSynthLookAndFeel::drawPopupMenuBackground (juce::Graphics& g, int w, int h)
+{
+    g.fillAll (bg);
+    g.setColour (textHi);
+    g.drawRect (0, 0, w, h, 1);
+}
+
+void DrumSynthLookAndFeel::drawTickBox (juce::Graphics& g, juce::Component&, float x, float y, float w, float h,
+                                        bool ticked, bool, bool, bool)
+{
+    const juce::Rectangle<float> r (x, y, w, h);
+    g.setColour (textHi);
+    g.drawRect (r, 1.f);
+    if (ticked)
+        g.fillRect (r.reduced (4.f));
+}
+
+void DrumSynthLookAndFeel::drawScrollbar (juce::Graphics& g, juce::ScrollBar&, int x, int y, int w, int h, bool vertical,
+                                          int thumbStart, int thumbSize, bool, bool)
+{
+    g.setColour (textHi);
+    if (vertical) g.fillRect (x + w / 2 - 1, thumbStart, 3, thumbSize);
+    else          g.fillRect (thumbStart, y + h / 2 - 1, thumbSize, 3);
+}
+
+int DrumSynthLookAndFeel::getAlertWindowButtonHeight() { return 28; }
 
 void DrumSynthLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos,
                                              float start, float end, juce::Slider& s)
@@ -62,10 +139,10 @@ void DrumSynthLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, in
     const float angle = start + pos * (end - start);
     const auto col = s.findColour (juce::Slider::rotarySliderFillColourId);
 
-    juce::Path track;
-    track.addCentredArc (c.x, c.y, r - 2.f, r - 2.f, 0.f, start, end, true);
-    g.setColour (cardEdge);
-    g.strokePath (track, juce::PathStrokeType (3.f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    juce::Path arcTrack;
+    arcTrack.addCentredArc (c.x, c.y, r - 2.f, r - 2.f, 0.f, start, end, true);
+    g.setColour (track);
+    g.strokePath (arcTrack, juce::PathStrokeType (3.f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt));
 
     // bipolar knobs fill from the centre
     const bool bipolar = s.getProperties().getWithDefault ("bipolar", false);
@@ -73,12 +150,15 @@ void DrumSynthLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, in
     juce::Path val;
     val.addCentredArc (c.x, c.y, r - 2.f, r - 2.f, 0.f, juce::jmin (from, angle), juce::jmax (from, angle), true);
     g.setColour (col);
-    g.strokePath (val, juce::PathStrokeType (3.f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.strokePath (val, juce::PathStrokeType (3.f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt));
 
-    g.setColour (juce::Colour (0xff2a3038));
-    g.fillEllipse (juce::Rectangle<float> (r * 1.3f, r * 1.3f).withCentre (c));
+    const auto body = juce::Rectangle<float> (r * 1.3f, r * 1.3f).withCentre (c);
+    g.setColour (bg);
+    g.fillEllipse (body);
+    g.setColour (textHi);
+    g.drawEllipse (body, 1.f);
     juce::Path tick;
-    tick.addRoundedRectangle (-1.2f, -r * 0.62f, 2.4f, r * 0.38f, 1.f);
+    tick.addRectangle (-1.f, -r * 0.62f, 2.f, r * 0.42f);
     g.setColour (textHi);
     g.fillPath (tick, juce::AffineTransform::rotation (angle).translated (c.x, c.y));
 }
@@ -88,13 +168,15 @@ void DrumSynthLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, in
 {
     const auto b = juce::Rectangle<int> (x, y, w, h).toFloat();
     const auto rail = juce::Rectangle<float> (4.f, b.getHeight()).withCentre (b.getCentre());
-    g.setColour (cardEdge);
-    g.fillRoundedRectangle (rail, 2.f);
+    g.setColour (track);
+    g.fillRect (rail);
     g.setColour (s.findColour (juce::Slider::trackColourId));
-    g.fillRoundedRectangle (rail.withTop (pos), 2.f);
-    const auto thumb = juce::Rectangle<float> (b.getWidth() * 0.8f, 10.f).withCentre ({ b.getCentreX(), pos });
-    g.setColour (juce::Colour (0xffcfd6dd));
-    g.fillRoundedRectangle (thumb, 2.f);
+    g.fillRect (rail.withTop (pos));
+    const auto thumb = juce::Rectangle<float> (b.getWidth() * 0.8f, 8.f).withCentre ({ b.getCentreX(), pos });
+    g.setColour (bg);
+    g.fillRect (thumb);
+    g.setColour (textHi);
+    g.drawRect (thumb, 1.f);
 }
 
 //==============================================================================
@@ -184,16 +266,16 @@ void SectionPanel::resized()
 
 void SectionPanel::paint (juce::Graphics& g)
 {
-    auto b = getLocalBounds().toFloat().reduced (1.f);
+    auto b = getLocalBounds().toFloat();
     g.setColour (card);
-    g.fillRoundedRectangle (b, 8.f);
+    g.fillRect (b);
     g.setColour (cardEdge);
-    g.drawRoundedRectangle (b, 8.f, 1.f);
-    g.setColour (accent);
-    g.fillRoundedRectangle (juce::Rectangle<float> (10.f, 9.f, 3.f, 12.f), 1.5f);
-    g.setColour (textHi);
-    g.setFont (juce::Font (juce::FontOptions (14.f, juce::Font::bold)));
-    g.drawText (title, 20, 4, getWidth() - 30, 22, juce::Justification::centredLeft);
+    g.drawRect (b, 1.f);
+    // inverted title strip
+    g.fillRect (b.removeFromTop (22.f));
+    g.setColour (bg);
+    g.setFont (juce::Font (juce::FontOptions (12.f, juce::Font::bold)));
+    g.drawText (title.toUpperCase(), 10, 0, getWidth() - 20, 22, juce::Justification::centredLeft);
 }
 
 //==============================================================================
@@ -203,11 +285,11 @@ TriggerPad::TriggerPad (const juce::String& n, juce::Colour c, std::function<voi
 void TriggerPad::paint (juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced (2.f);
-    g.setColour (juce::Colour (0xff20262d).interpolatedWith (colour, 0.15f + 0.6f * glow));
-    g.fillRoundedRectangle (b, 6.f);
-    g.setColour (colour.withAlpha (0.5f + 0.5f * glow));
-    g.drawRoundedRectangle (b, 6.f, 1.5f);
+    g.setColour (bg.interpolatedWith (textHi, glow));
+    g.fillRect (b);
     g.setColour (textHi);
+    g.drawRect (b, 1.f);
+    g.setColour (glow > 0.5f ? bg : textHi);
     g.setFont (12.f);
     g.drawFittedText (name, getLocalBounds().reduced (4), juce::Justification::centred, 2);
 }
@@ -255,7 +337,7 @@ DrumSynthEditor::DrumSynthEditor (DrumSynthProcessor& p) : AudioProcessorEditor 
     }
     master.setSliderStyle (juce::Slider::LinearVertical);
     master.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
-    master.setColour (juce::Slider::trackColourId, juce::Colour (0xffcfd6dd));
+    master.setColour (juce::Slider::trackColourId, textHi);
     addAndMakeVisible (master);
     masterAtt = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, "master", master);
 
@@ -348,8 +430,10 @@ void DrumSynthEditor::paint (juce::Graphics& g)
 {
     g.fillAll (bg);
     auto header = getLocalBounds().removeFromTop (52).toFloat();
-    g.setColour (juce::Colour (0xff1b1f25));
+    g.setColour (bg);
     g.fillRect (header);
+    g.setColour (textHi);
+    g.fillRect (header.removeFromBottom (1.f));
     g.setColour (textHi);
     g.setFont (juce::Font (juce::FontOptions (24.f, juce::Font::bold)));
     g.drawText (juce::String (JucePlugin_Name).toUpperCase(), 18, 0, 300, 52, juce::Justification::centredLeft);
@@ -358,8 +442,10 @@ void DrumSynthEditor::paint (juce::Graphics& g)
     g.drawText ("six-voice drum synthesizer", 18 + 170, 0, 300, 52, juce::Justification::centredLeft);
 
     auto right = getLocalBounds().removeFromRight (250).withTrimmedTop (52);
-    g.setColour (juce::Colour (0xff1a1e24));
+    g.setColour (bg);
     g.fillRect (right);
+    g.setColour (textHi);
+    g.fillRect (right.removeFromLeft (1));
     g.setColour (textDim);
     g.drawText ("TRIGGER", right.getX() + 14, right.getY() + 8, 200, 16, juce::Justification::centredLeft);
     g.drawText ("LEVELS", right.getX() + 14, right.getY() + 300, 200, 16, juce::Justification::centredLeft);
