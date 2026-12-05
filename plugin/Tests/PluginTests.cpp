@@ -44,9 +44,26 @@ namespace
     }
 }
 
-int main()
+int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
+
+    // --snapshot <file.png> [tab]: render the editor to an image (needs a display)
+    if (argc >= 3 && juce::String (argv[1]) == "--snapshot")
+    {
+        DrumSynthProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+        ed->setVisible (true);
+        if (argc >= 4)
+            if (auto* tab = dynamic_cast<juce::Button*> (ed->getChildComponent (juce::String (argv[3]).getIntValue())))
+                tab->triggerClick();
+        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.f);
+        juce::File out (juce::File::getCurrentWorkingDirectory().getChildFile (argv[2]));
+        out.deleteFile();
+        juce::FileOutputStream os (out);
+        juce::PNGImageFormat().writeImageToStream (img, os);
+        return 0;
+    }
 
     std::printf ("note playback at several host rates / block sizes\n");
     for (double sr : { 44100.0, 48000.0, 96000.0, 22050.0 })

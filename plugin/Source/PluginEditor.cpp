@@ -366,7 +366,8 @@ void DrumSynthEditor::paint (juce::Graphics& g)
     for (int v = 0; v < faders.size(); ++v)
     {
         auto fb = faders[v]->getBounds();
-        g.drawFittedText (juce::String (DrumSynthProcessor::faderNames[v]).replace ("Drum ", "D"),
+        static const char* const shortFader[] = { "D1", "D2", "D3", "SD", "CY", "HH" };
+        g.drawFittedText (shortFader[v],
                           fb.getX() - 4, fb.getBottom() + 2, fb.getWidth() + 8, 14, juce::Justification::centred, 1);
     }
     auto mb = master.getBounds();
