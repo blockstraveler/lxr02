@@ -192,7 +192,7 @@ void SectionPanel::paint (juce::Graphics& g)
     g.setColour (accent);
     g.fillRoundedRectangle (juce::Rectangle<float> (10.f, 9.f, 3.f, 12.f), 1.5f);
     g.setColour (textHi);
-    g.setFont (juce::Font (14.f, juce::Font::bold));
+    g.setFont (juce::Font (juce::FontOptions (14.f, juce::Font::bold)));
     g.drawText (title, 20, 4, getWidth() - 30, 22, juce::Justification::centredLeft);
 }
 
@@ -351,7 +351,7 @@ void DrumSynthEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff1b1f25));
     g.fillRect (header);
     g.setColour (textHi);
-    g.setFont (juce::Font (24.f, juce::Font::bold));
+    g.setFont (juce::Font (juce::FontOptions (24.f, juce::Font::bold)));
     g.drawText (juce::String (JucePlugin_Name).toUpperCase(), 18, 0, 300, 52, juce::Justification::centredLeft);
     g.setColour (textDim);
     g.setFont (12.f);

@@ -39,7 +39,7 @@ and is resampled to the host's sample rate.
 
 ## Building
 
-Requires CMake ≥ 3.22, Ninja and **clang** (Xcode on macOS). JUCE 7 is a git submodule.
+Requires CMake ≥ 3.22, Ninja and **clang** (Xcode on macOS). JUCE 8 is a git submodule.
 
 ```sh
 git clone --recursive https://github.com/blockstraveler/lxr02.git
@@ -97,5 +97,9 @@ ported. Your DAW does the sequencing, and kits are saved with the plugin state.
 ## Licence
 
 GNU General Public License v3.0 only. See [LICENSE](LICENSE) and the firmware's additional terms in
-[engine/firmware/NOTICE.md](engine/firmware/NOTICE.md). JUCE is used under its GPLv3 option.
+[engine/firmware/NOTICE.md](engine/firmware/NOTICE.md).
+
+JUCE 8 is used under its open-source licence, the GNU AGPL v3. GPLv3 section 13 explicitly allows
+combining GPLv3 code (the firmware and this project) with AGPLv3 code (JUCE). Each part keeps its
+own licence, and the combined plugin is distributed with its complete source code.
 Anyone you distribute binaries to is entitled to the complete corresponding source (this repository).

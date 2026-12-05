@@ -31,9 +31,6 @@ jobs:
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
     env:
       ARTEFACTS: build/Tincture_artefacts/Release
-      # Also applies to JUCE's juceaide helper, which is built separately; JUCE 7
-      # does not compile against the macOS 15 SDK with a 15.0 deployment target.
-      MACOSX_DEPLOYMENT_TARGET: "10.13"
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
