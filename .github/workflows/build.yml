@@ -11,7 +11,7 @@ jobs:
   linux-tests:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { submodules: recursive }
       - name: Dependencies
         run: |
@@ -31,8 +31,11 @@ jobs:
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
     env:
       ARTEFACTS: build/Tincture_artefacts/Release
+      # Also applies to JUCE's juceaide helper, which is built separately; JUCE 7
+      # does not compile against the macOS 15 SDK with a 15.0 deployment target.
+      MACOSX_DEPLOYMENT_TARGET: "10.13"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { submodules: recursive }
 
       - name: Tools
@@ -99,7 +102,7 @@ jobs:
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           auval -v aumu Tnc1 Tnct
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Tincture-macOS
           path: dist/*
