@@ -84,7 +84,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrumSynthProcessor::createLa
 DrumSynthProcessor::DrumSynthProcessor()
     : AudioProcessor (BusesProperties()
                           .withOutput ("Main", juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Out 2", juce::AudioChannelSet::stereo(), false)),
+                          .withOutput ("Out 2", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Drum 1", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Drum 2", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Drum 3", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Snare", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Cymbal", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Hi-hat", juce::AudioChannelSet::stereo(), false)),
       apvts (*this, nullptr, "STATE", createLayout())
 {
     for (const auto& p : kParams)
@@ -100,9 +106,9 @@ bool DrumSynthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) con
 {
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
         return false;
-    if (layouts.outputBuses.size() > 1)
+    for (int i = 1; i < layouts.outputBuses.size(); ++i)
     {
-        const auto& aux = layouts.outputBuses[1];
+        const auto& aux = layouts.outputBuses.getReference (i);
         if (! aux.isDisabled() && aux != juce::AudioChannelSet::stereo())
             return false;
     }
@@ -164,24 +170,26 @@ void DrumSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
 
-    auto mainBus = getBusBuffer (buffer, false, 0);
-    const bool out2Active = getBusCount (false) > 1 && getBus (false, 1)->isEnabled()
-                            && getBus (false, 1)->getNumberOfChannels() == 2;
-
-    float* mainL = mainBus.getWritePointer (0);
-    float* mainR = mainBus.getNumChannels() > 1 ? mainBus.getWritePointer (1) : nullptr;
-    float* o2L = nullptr;
-    float* o2R = nullptr;
-    if (out2Active)
+    // Bus 0 main, 1 out 2, 2-7 one per engine voice ("multichannel out").
+    std::array<float*, EngineHost::numChannels> outs {};
+    std::array<bool, 2 + EngineHost::numVoiceOuts> busActive {};
+    for (int b = 0; b < juce::jmin (getBusCount (false), (int) busActive.size()); ++b)
     {
-        auto aux = getBusBuffer (buffer, false, 1);
-        o2L = aux.getWritePointer (0);
-        o2R = aux.getWritePointer (1);
+        auto* bus = getBus (false, b);
+        if (bus == nullptr || ! bus->isEnabled() || bus->getNumberOfChannels() != 2)
+            continue;
+        auto bb = getBusBuffer (buffer, false, b);
+        outs[(size_t) (2 * b)] = bb.getWritePointer (0);
+        outs[(size_t) (2 * b + 1)] = bb.getWritePointer (1);
+        busActive[(size_t) b] = true;
     }
+    const bool out2Active = busActive[1];
 
     EngineHost::Scope scope (engine);
 
     engine.setOut2Connected (out2Active);
+    for (int v = 0; v < EngineHost::numVoiceOuts; ++v)
+        engine.setVoiceOutputEnabled (v, busActive[(size_t) (2 + v)]);
     for (size_t i = 0; i < paramValues.size(); ++i)
     {
         const int v = engineValueOf (i);
@@ -209,19 +217,25 @@ void DrumSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         const int at = juce::jlimit (0, numSamples, meta.samplePosition);
         if (at > pos)
         {
-            engine.render (mainL + pos, mainR ? mainR + pos : nullptr,
-                           o2L ? o2L + pos : nullptr, o2R ? o2R + pos : nullptr, at - pos);
+            renderRange (outs, pos, at - pos);
             pos = at;
         }
         handleMidi (meta.getMessage());
     }
     if (pos < numSamples)
-        engine.render (mainL + pos, mainR ? mainR + pos : nullptr,
-                       o2L ? o2L + pos : nullptr, o2R ? o2R + pos : nullptr, numSamples - pos);
+        renderRange (outs, pos, numSamples - pos);
 
     const float master = masterValue->load();
     buffer.applyGain (master * master);
     midi.clear();
+}
+
+void DrumSynthProcessor::renderRange (const std::array<float*, EngineHost::numChannels>& outs, int start, int n)
+{
+    std::array<float*, EngineHost::numChannels> o {};
+    for (size_t c = 0; c < o.size(); ++c)
+        o[c] = outs[c] != nullptr ? outs[c] + start : nullptr;
+    engine.render (o.data(), n);
 }
 
 void DrumSynthProcessor::resetToInitKit()

@@ -69,7 +69,7 @@ if(TINCTURE_TESTS)
     target_sources(TinctureTests PRIVATE plugin/Tests/PluginTests.cpp)
     target_include_directories(TinctureTests PRIVATE plugin/Source)
     target_compile_definitions(TinctureTests PRIVATE
-        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(TinctureTests PRIVATE Tincture juce::juce_audio_utils
         juce::juce_recommended_config_flags)
     add_test(NAME plugin_tests COMMAND TinctureTests)

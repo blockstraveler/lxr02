@@ -57,6 +57,7 @@ private:
     int engineValueOf (size_t tableIndex) const;
     void handleMidi (const juce::MidiMessage& m);
     void trigger (int voice, int note, int velocity);
+    void renderRange (const std::array<float*, EngineHost::numChannels>& outs, int start, int n);
 
     EngineHost engine;
     std::vector<std::atomic<float>*> paramValues;   // parallel to paramtable::kParams

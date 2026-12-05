@@ -156,6 +156,38 @@ int main()
         check (out2Pk > 0.05f && mainPk < out2Pk * 0.05f, "kick routed to Out 2 only");
     }
 
+    std::printf ("multichannel out\n");
+    {
+        DrumSynthProcessor p;
+        auto layout = p.getBusesLayout();
+        for (int b = 2; b < layout.outputBuses.size(); ++b)
+            layout.outputBuses.getReference (b) = juce::AudioChannelSet::stereo();
+        check (layout.outputBuses.size() == 8 && p.setBusesLayout (layout), "enable 6 voice outputs");
+        p.setRateAndBufferSizeDetails (48000.0, 256);
+        p.prepareToPlay (48000.0, 256);
+        setParam (p, "note_map", 1.f);
+        const int chans = p.getTotalNumOutputChannels();
+        // trigger snare (voice 3 -> bus 5) and check it lands only there
+        juce::AudioBuffer<float> buf (chans, 256);
+        std::vector<float> peak ((size_t) chans, 0.f);
+        for (int i = 0; i < 100; ++i)
+        {
+            juce::MidiBuffer m;
+            if (i == 0) m.addEvent (juce::MidiMessage::noteOn (1, 39, (juce::uint8) 110), 0);
+            buf.clear();
+            p.processBlock (buf, m);
+            for (int c = 0; c < chans; ++c) peak[(size_t) c] = juce::jmax (peak[(size_t) c], buf.getMagnitude (c, 0, 256));
+        }
+        // bus 5 = "Snare" (bus 0 main, 1 out 2, 2-7 voices)
+        const int snareFirst = p.getChannelIndexInProcessBlockBuffer (false, 5, 0);
+        float others = 0.f;
+        for (int c = 0; c < chans; ++c)
+            if (c != snareFirst && c != snareFirst + 1) others = juce::jmax (others, peak[(size_t) c]);
+        std::printf ("   snare bus %.4f / %.4f, everything else %.5f\n", peak[(size_t) snareFirst], peak[(size_t) snareFirst + 1], others);
+        check (chans == 14 && peak[(size_t) snareFirst] > 0.05f && peak[(size_t) snareFirst + 1] > 0.05f && others < 1e-4f,
+               "snare plays on its own output only");
+    }
+
     std::printf (failures == 0 ? "ALL TESTS PASSED\n" : "%d TEST(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;
 }

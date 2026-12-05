@@ -84,3 +84,27 @@ void host_setOut2Connected(int connected)
 	if (connected) { switch_l2_GPIO_Port->IDR |=  (switch_l2_Pin | switch_r2_Pin); }
 	else           { switch_l2_GPIO_Port->IDR &= ~(uint32_t)(switch_l2_Pin | switch_r2_Pin); }
 }
+
+/* ---- multichannel output (see HOST_MIX in mixer.c) ---------------------- */
+static uint8_t s_voiceTapOn[6];
+static float   s_voiceOut[6][2][OUTPUT_DMA_SIZE];
+
+void host_setVoiceOutput(uint8_t voice, int enabled) { if (voice < 6) s_voiceTapOn[voice] = (uint8_t)(enabled != 0); }
+
+int host_voiceTap(uint8_t voice, float panL, float panR, const int16_t *data)
+{
+	if (voice >= 6 || !s_voiceTapOn[voice]) return 0;
+	for (int i = 0; i < OUTPUT_DMA_SIZE; i++) {
+		s_voiceOut[voice][0][i] = data[i] * panL * (1.f / 32768.f);
+		s_voiceOut[voice][1][i] = data[i] * panR * (1.f / 32768.f);
+	}
+	return 1;
+}
+
+void host_copyVoiceOutput(uint8_t voice, float *l, float *r)
+{
+	if (voice >= 6) return;
+	if (!s_voiceTapOn[voice]) { memset(l, 0, sizeof(float) * OUTPUT_DMA_SIZE); memset(r, 0, sizeof(float) * OUTPUT_DMA_SIZE); return; }
+	memcpy(l, s_voiceOut[voice][0], sizeof(float) * OUTPUT_DMA_SIZE);
+	memcpy(r, s_voiceOut[voice][1], sizeof(float) * OUTPUT_DMA_SIZE);
+}

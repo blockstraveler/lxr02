@@ -74,6 +74,7 @@ void EngineHost::setParam (int engineIndex, uint8_t value) { host_engine_setPara
 void EngineHost::noteOn (int voice, int note, int velocity) { host_engine_noteOn ((uint8_t) voice, (uint8_t) note, (uint8_t) velocity); }
 void EngineHost::setVoiceLevel (int voice, float level) { host_engine_setFaderVolume ((uint8_t) voice, level); }
 void EngineHost::setOut2Connected (bool c) { host_engine_setOut2Connected (c ? 1 : 0); }
+void EngineHost::setVoiceOutputEnabled (int v, bool e) { host_setVoiceOutput ((uint8_t) v, e ? 1 : 0); }
 
 int EngineHost::getLatencySamples() const
 {
@@ -83,15 +84,16 @@ int EngineHost::getLatencySamples() const
 
 void EngineHost::pullEngineBlock()
 {
-    float b[4][engineBlock];
+    float b[numChannels][engineBlock];
     host_engine_render (b[0], b[1], b[2], b[3]);
-    for (int c = 0; c < 4; ++c)
+    for (int v = 0; v < numVoiceOuts; ++v)
+        host_copyVoiceOutput ((uint8_t) v, b[4 + 2 * v], b[5 + 2 * v]);
+    for (int c = 0; c < numChannels; ++c)
         fifo[c].insert (fifo[c].end(), b[c], b[c] + engineBlock);
 }
 
-void EngineHost::render (float* mainL, float* mainR, float* out2L, float* out2R, int numSamples)
+void EngineHost::render (float* const* outs, int numSamples)
 {
-    float* outs[4] = { mainL, mainR, out2L, out2R };
     float scratch[512];
 
     int done = 0;
@@ -103,7 +105,8 @@ void EngineHost::render (float* mainL, float* mainR, float* out2L, float* out2R,
             pullEngineBlock();
 
         int used = 0;
-        for (int c = 0; c < 4; ++c)
+        // every channel's interpolator runs, so they stay sample-aligned
+        for (int c = 0; c < numChannels; ++c)
         {
             float* dst = outs[c] != nullptr ? outs[c] + done : scratch;
             used = interp[c].process (ratio, fifo[c].data() + fifoRead, dst, n);

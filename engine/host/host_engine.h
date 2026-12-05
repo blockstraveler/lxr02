@@ -28,6 +28,10 @@ void  host_setOut2Connected(int connected);
 /* 0: no second output bus, firmware reroutes "Out 2" voices to main */
 void  host_engine_setOut2Connected(int connected);
 const void *host_engine_voiceStatePtr(void);
+/* Multichannel out: route engine voice 0-5 (hats share 5) to its own output,
+ * bypassing main/out 2/FX. After host_engine_render, copy that block out. */
+void  host_setVoiceOutput(uint8_t voice, int enabled);
+void  host_copyVoiceOutput(uint8_t voice, float *l, float *r);
 
 #ifdef __cplusplus
 }

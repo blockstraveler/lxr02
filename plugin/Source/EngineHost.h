@@ -18,6 +18,8 @@ class EngineHost
 public:
     static constexpr double engineRate = 44140.0; // the firmware's real sample rate
     static constexpr int engineBlock = 64;
+    static constexpr int numVoiceOuts = 6;                       // drum 1-3, snare, cymbal, hi-hat
+    static constexpr int numChannels = 4 + 2 * numVoiceOuts;     // main L/R, out 2 L/R, voice L/R...
 
     EngineHost();
     ~EngineHost();
@@ -39,10 +41,11 @@ public:
     void noteOn (int voice, int note, int velocity);
     void setVoiceLevel (int voice, float level);
     void setOut2Connected (bool connected);
+    void setVoiceOutputEnabled (int voice, bool enabled);
 
-    // Render numSamples at the host rate into the four channel pointers
-    // (main L/R, out 2 L/R). Any pointer may be null.
-    void render (float* mainL, float* mainR, float* out2L, float* out2R, int numSamples);
+    // Render numSamples at the host rate. outs has numChannels entries in the
+    // order main L/R, out 2 L/R, voice 1 L/R ... voice 6 L/R; any may be null.
+    void render (float* const* outs, int numSamples);
 
     int getLatencySamples() const;
 
@@ -52,9 +55,9 @@ private:
 
     std::vector<unsigned char> state;
     double ratio = 1.0;                       // engine samples per host sample
-    std::vector<float> fifo[4];
+    std::vector<float> fifo[numChannels];
     size_t fifoRead = 0;
-    juce::WindowedSincInterpolator interp[4];
+    juce::WindowedSincInterpolator interp[numChannels];
 
     static std::mutex& engineMutex();
     static EngineHost*& owner();
