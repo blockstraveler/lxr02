@@ -9,6 +9,8 @@
 #   APP_IDENTITY         "Developer ID Application: Name (TEAMID)"  (empty = unsigned)
 #   INSTALLER_IDENTITY   "Developer ID Installer: Name (TEAMID)"    (optional)
 #   APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID   for notarization  (optional)
+#   BUNDLES_PRESIGNED    1 = the bundles were already signed (and notarized/stapled) by
+#                        scripts/ci-codesign.sh + ci-notarize.sh: leave their signatures alone
 # SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 
@@ -24,7 +26,9 @@ sign() {
   codesign --verify --strict --verbose=2 "$1"
 }
 
-if [[ -n "${APP_IDENTITY:-}" ]]; then
+if [[ "${BUNDLES_PRESIGNED:-}" == "1" ]]; then
+  for b in "$VST3" "$AU" "$APP"; do codesign -dv "$b" 2>&1 | grep -E "Authority=|TeamIdentifier" | head -2 || true; done
+elif [[ -n "${APP_IDENTITY:-}" ]]; then
   for b in "$VST3" "$AU" "$APP"; do sign "$b"; done
 else
   echo "::warning::No signing identity configured - building UNSIGNED bundles."
