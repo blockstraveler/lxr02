@@ -23,7 +23,7 @@ int main(void){
 
   /* instance A: same as reference; instance B: snare hits + param changes, interleaved */
   host_state_load(pristine); host_engine_init(); host_engine_noteOn(0,63,127); host_state_save(sA);
-  host_state_load(pristine); host_engine_init(); host_state_save(sB);
+  host_state_load(pristine); host_engine_init(); host_engine_setOversampling(4); host_state_save(sB); /* B oversampled, A not */
   float junk[NB*64];
   for (int b=0;b<NB;b++){
     host_state_load(sA); run(a,b); host_state_save(sA);

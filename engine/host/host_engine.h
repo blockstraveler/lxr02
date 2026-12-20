@@ -30,6 +30,11 @@ void  host_engine_setOut2Connected(int connected);
 const void *host_engine_voiceStatePtr(void);
 /* Multichannel out: route engine voice 0-5 (hats share 5) to its own output,
  * bypassing main/out 2/FX. After host_engine_render, copy that block out. */
+/* Voice oversampling: 1 (off, bit-identical to the firmware), 2 or 4. The voices'
+ * per-sample DSP runs at factor x HOST_ENGINE_FS and is decimated back; block
+ * size, timing and the FX bus are unchanged. */
+void  host_engine_setOversampling(int factor);
+int   host_engine_getOversampling(void);
 void  host_setVoiceOutput(uint8_t voice, int enabled);
 void  host_copyVoiceOutput(uint8_t voice, float *l, float *r);
 

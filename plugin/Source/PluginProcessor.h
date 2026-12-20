@@ -65,6 +65,7 @@ private:
     std::array<std::atomic<float>*, numFaders> levelValues {};
     std::atomic<float>* masterValue = nullptr;
     std::atomic<float>* noteMapValue = nullptr;
+    std::atomic<float>* oversamplingValue = nullptr;
 
     std::atomic<uint32_t> pendingUITriggers { 0 };
     std::atomic<uint32_t> activity { 0 };

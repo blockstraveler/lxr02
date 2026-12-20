@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -27,6 +29,24 @@
 
 /* HOST PORT: multichannel output. When the plugin has a separate output for a
  * voice, the host takes that voice's panned signal instead of the mixer. */
+#ifdef HOST_BUILD
+/* HOST PORT: optional voice oversampling. The voice's per-sample block runs at
+ * host_osFactor x the firmware rate into a larger buffer and is decimated back to
+ * OUTPUT_DMA_SIZE samples; everything after it (sample-rate reducer, mixer, FX)
+ * is unchanged. With a factor of 1 this is exactly the original call. */
+#include "host_os.h"
+#define HOST_SYNC(n, EXPR) do { \
+	if (host_osFactor > 1) { \
+		int16_t HOST_BUF[OUTPUT_DMA_SIZE * HOST_OS_MAX]; \
+		const uint16_t HOST_SZ = OUTPUT_DMA_SIZE * host_osFactor; \
+		host_osInSync = 1; EXPR; host_osInSync = 0; \
+		host_osDecimate((n), HOST_BUF, sampleData); \
+	} else { \
+		int16_t* HOST_BUF = sampleData; const uint16_t HOST_SZ = OUTPUT_DMA_SIZE; EXPR; \
+	} } while (0)
+#else
+#define HOST_SYNC(n, EXPR) do { int16_t* HOST_BUF = sampleData; const uint16_t HOST_SZ = OUTPUT_DMA_SIZE; EXPR; } while (0)
+#endif
 #ifdef HOST_BUILD
 int host_voiceTap(uint8_t voice, float panL, float panR, const int16_t *data);
 #define HOST_MIX(n, dest, panL, panR, data, ...) \
@@ -70,7 +90,7 @@ void mixer_init()
 //-----------------------------------------------------------------------
 IN_ITCM_RAM void mixer_decimateBlock(const uint8_t voiceNr, int16_t* buffer)
 {
-	uint8_t i;
+	uint16_t i;
 	float phaseInc = mixer_decimation_rate[voiceNr]*mixer_decimation_rate[6];
 	for(i=0;i<OUTPUT_DMA_SIZE;i++)
 	{
@@ -210,7 +230,7 @@ static inline void mixer_moveDataToOutput(uint8_t dest, const float panL, const 
 	//check if a cable is in the selected out
 	dest = mixer_checkOutJackAvailable(dest);
 
-	uint8_t i;
+	uint16_t i;
 	switch(dest)
 	{
 
@@ -327,7 +347,7 @@ IN_ITCM_RAM static inline void mixer_addDataToOutputFilteredPan(uint8_t dest, co
 	//assert_param(dest <= MIXER_ROUTING_DAC2_R);
 
 	//TODO may be possible to optimize here using both halfwords of add for stereo mixing
-	uint8_t i;
+	uint16_t i;
 	switch(dest)
 	{
 
@@ -453,7 +473,7 @@ IN_ITCM_RAM static inline void mixer_addDataToOutput(uint8_t dest, const float p
 	//assert_param(dest <= MIXER_ROUTING_DAC2_R);
 
 	//TODO may be possible to optimize here using both halfwords of add for stereo mixing
-	uint8_t i;
+	uint16_t i;
 	switch(dest)
 	{
 
@@ -610,7 +630,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 	bufferTool_clearBuffer(fxBusData,OUTPUT_DMA_SIZE*2);
 
 	//calc voice 1
-	calcDrumVoiceSyncBlock(0, sampleData,OUTPUT_DMA_SIZE);
+	HOST_SYNC(0, calcDrumVoiceSyncBlock(0, HOST_BUF, HOST_SZ));
 	//decimate voice
 	mixer_decimateBlock(0,sampleData);
 	//copy to selected dma buffer
@@ -635,7 +655,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 #if 1
 
 	//calc voice 2
-	calcDrumVoiceSyncBlock(1, sampleData,OUTPUT_DMA_SIZE);
+	HOST_SYNC(1, calcDrumVoiceSyncBlock(1, HOST_BUF, HOST_SZ));
 	//decimate voice
 	mixer_decimateBlock(1,sampleData);
 	//copy to selected dma buffer
@@ -655,7 +675,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 #endif
 #endif
 	//calc voice 3
-	calcDrumVoiceSyncBlock(2, sampleData,OUTPUT_DMA_SIZE);
+	HOST_SYNC(2, calcDrumVoiceSyncBlock(2, HOST_BUF, HOST_SZ));
 	//decimate voice
 	mixer_decimateBlock(2,sampleData);
 	//copy to selected dma buffer
@@ -674,7 +694,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 #endif
 #endif
 	//calc snare
-	Snare_calcSyncBlock(sampleData,OUTPUT_DMA_SIZE);
+	HOST_SYNC(3, Snare_calcSyncBlock(HOST_BUF, HOST_SZ));
 	//decimate voice
 	mixer_decimateBlock(3,sampleData);
 	//copy to selected dma buffer
@@ -689,7 +709,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 #endif
 #endif
 	//calc cymbal
-	Cymbal_calcSyncBlock(sampleData,OUTPUT_DMA_SIZE);
+	HOST_SYNC(4, Cymbal_calcSyncBlock(HOST_BUF, HOST_SZ));
 	//decimate voice
 	mixer_decimateBlock(4,sampleData);
 	//copy to selected dma buffer
@@ -705,7 +725,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 
 
 	//calc HiHat
-	HiHat_calcSyncBlock(sampleData,OUTPUT_DMA_SIZE);
+	HOST_SYNC(5, HiHat_calcSyncBlock(HOST_BUF, HOST_SZ));
 	//decimate voice
 	mixer_decimateBlock(5,sampleData);
 	//copy to selected dma buffer

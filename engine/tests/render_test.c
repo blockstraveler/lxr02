@@ -3,12 +3,14 @@
 #include <stdint.h>
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
 #include "host_engine.h"
 
 static void wr32(FILE*f,uint32_t v){fwrite(&v,4,1,f);} static void wr16(FILE*f,uint16_t v){fwrite(&v,2,1,f);}
 int main(int argc, char** argv){
   const char* path = argc>1?argv[1]:"render.wav";
   host_engine_init();
+  if(argc>2) host_engine_setOversampling(atoi(argv[2]));
   const int blocksPerHit = 260;   /* ~0.38 s */
   const int nVoices = 7, nBlocks = blocksPerHit*nVoices;
   const int n = nBlocks*HOST_ENGINE_BLOCK;

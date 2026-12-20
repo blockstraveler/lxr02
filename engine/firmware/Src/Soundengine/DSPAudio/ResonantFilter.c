@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -153,11 +155,19 @@ float removeMaliciousSample(float in)
 }
 #pragma GCC pop_options
 #define USE_FMAF 0
+#ifdef HOST_BUILD /* HOST PORT: with voice oversampling the normalised cutoff is divided by N */
+#include "host_os.h"
+#define SVF_F(fl) ((fl)->f / (float)host_osFactor)
+#define SVF_G(fl) (host_osFactor > 1 ? fastTan(M_PI * SVF_F(fl)) : (fl)->g)
+#else
+#define SVF_F(fl) ((fl)->f)
+#define SVF_G(fl) ((fl)->g)
+#endif
 //------------------------------------------------------------------------------------
-IN_ITCM_RAM void SVF_calcBlockZDF(ResonantFilter* filter, const uint8_t type, int16_t* buf, const uint8_t size)
+IN_ITCM_RAM void SVF_calcBlockZDF(ResonantFilter* filter, const uint8_t type, int16_t* buf, const uint16_t size)
 {
-	uint8_t i;
-	const float f 	= filter->g;
+	uint16_t i;
+	const float f 	= SVF_G(filter);
 	//fix unstable filter for high f and r settings
 	const float R 	= filter->f >= 0.4499f ? 1 : filter->q;
 	const float ff 	= f*f;
@@ -166,7 +176,7 @@ IN_ITCM_RAM void SVF_calcBlockZDF(ResonantFilter* filter, const uint8_t type, in
 	if(type == FILTER_NAIVE_2_POLE)
 	{
 
-		float f_lp2 = filter->f * 2.21f;
+		float f_lp2 = SVF_F(filter) * 2.21f;
 		for(i=0;i<size;i++)
 		{
 			/* alternative 2Pole LP filter to fix the kick transient problems with the nonlinear ZDF LP */
@@ -375,10 +385,10 @@ IN_ITCM_RAM void SVF_calcBlockZDF(ResonantFilter* filter, const uint8_t type, in
 
 
 //----------------------------------------------------------------------
-IN_ITCM_RAM void SVF_calcBlockCheapZDF(ResonantFilter* filter, const uint8_t type, int16_t* buf, const uint8_t size)
+IN_ITCM_RAM void SVF_calcBlockCheapZDF(ResonantFilter* filter, const uint8_t type, int16_t* buf, const uint16_t size)
 {
-	uint8_t i;
-	const float f 	= filter->g;
+	uint16_t i;
+	const float f 	= SVF_G(filter);
 	//fix unstable filter for high f and r settings
 	const float R 	= filter->f >= 0.4499f ? 1 : filter->q;
 	const float ff 	= f*f;
@@ -387,7 +397,7 @@ IN_ITCM_RAM void SVF_calcBlockCheapZDF(ResonantFilter* filter, const uint8_t typ
 	if(type == FILTER_NAIVE_2_POLE)
 	{
 
-		float f_lp2 = filter->f * 2.21f;
+		float f_lp2 = SVF_F(filter) * 2.21f;
 		for(i=0;i<size;i++)
 		{
 			/* alternative 2Pole LP filter to fix the kick transient problems with the nonlinear ZDF LP */

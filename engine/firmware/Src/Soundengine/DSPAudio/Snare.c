@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -145,7 +147,7 @@ IN_ITCM_RAM void Snare_calcAsync()
 
 }
 //---------------------------------------------------
-void Snare_calcSyncBlock(int16_t* buf, const uint8_t size)
+void Snare_calcSyncBlock(int16_t* buf, const uint16_t size)
 {
 	int16_t transBuf[size];
 	int16_t oscBuf[size];
@@ -177,7 +179,7 @@ void Snare_calcSyncBlock(int16_t* buf, const uint8_t size)
 	transient_calcBlock(&snareVoice.transGen,transBuf,size);
 
 
-	uint8_t j;
+	uint16_t j;
 	if(snareVoice.volumeMod)
 	{
 		snareVoice.combinedVolume = snareVoice.vol * snareVoice.velo * snareVoice.egValueOscVol ;

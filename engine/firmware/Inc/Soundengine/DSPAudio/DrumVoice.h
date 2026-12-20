@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -108,7 +110,7 @@ void Drum_trigger(const uint8_t voiceNr, const uint8_t vol, const uint8_t note);
 void Drum_updatePan(const uint8_t voiceNr);
 
 /** block based calculation*/
-void calcDrumVoiceSyncBlock(const uint8_t voiceNr, int16_t* buf, const uint8_t size);
+void calcDrumVoiceSyncBlock(const uint8_t voiceNr, int16_t* buf, const uint16_t size);
 
 /** calculate envelopes etc (all 16 samples */
 void calcDrumVoiceAsync(const uint8_t voiceNr);

@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -162,7 +164,7 @@ IN_ITCM_RAM void HiHat_calcAsync( )
 
 }
 //---------------------------------------------------
-void HiHat_calcSyncBlock(int16_t* buf, const uint8_t size)
+void HiHat_calcSyncBlock(int16_t* buf, const uint16_t size)
 {
 	//2 buffers for the mod oscs
 	int16_t mod1[size],mod2[size];
@@ -191,7 +193,7 @@ void HiHat_calcSyncBlock(int16_t* buf, const uint8_t size)
 	//calc transient sample
 	transient_calcBlock(&hatVoice.transGen,mod1,size);
 
-	uint8_t j;
+	uint16_t j;
 	if(hatVoice.volumeMod)
 	{
 		hatVoice.combinedVolume = hatVoice.vol * hatVoice.velo * hatVoice.egValueOscVol; ;
@@ -202,7 +204,7 @@ void HiHat_calcSyncBlock(int16_t* buf, const uint8_t size)
 			int32_t* y = (int32_t*)mod1;
 
 			//add filter to buffer
-			for(uint8_t i=0;i<size/2;i++)
+			for(uint16_t i=0;i<size/2;i++)
 			{
 				x[i] = __QADD16(x[i],y[i]);
 			}
@@ -230,7 +232,7 @@ void HiHat_calcSyncBlock(int16_t* buf, const uint8_t size)
 			int32_t* y = (int32_t*)mod1;
 
 			//add filter to buffer
-			for(uint8_t i=0;i<size/2;i++)
+			for(uint16_t i=0;i<size/2;i++)
 			{
 				x[i] = __QADD16(x[i],y[i]);
 			}

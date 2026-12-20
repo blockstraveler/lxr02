@@ -107,8 +107,12 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAtt;
     juce::ComboBox noteMap;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> noteMapAtt;
+    juce::Label oversamplingLabel { {}, "OVERSAMPLING" };
+    juce::ComboBox oversampling;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> oversamplingAtt;
     juce::TextButton initButton { "Init kit" };
     juce::TextButton aboutButton { "About" };
+    juce::TooltipWindow tooltipWindow { this, 600 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DrumSynthEditor)
 };

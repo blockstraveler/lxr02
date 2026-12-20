@@ -41,6 +41,8 @@ public:
     void noteOn (int voice, int note, int velocity);
     void setVoiceLevel (int voice, float level);
     void setOut2Connected (bool connected);
+    /** 1 (off), 2 or 4: voice oversampling inside the engine. Cheap to call every block. */
+    void setOversampling (int factor);
     void setVoiceOutputEnabled (int voice, bool enabled);
 
     // Render numSamples at the host rate. outs has numChannels entries in the

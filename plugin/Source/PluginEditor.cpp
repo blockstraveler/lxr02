@@ -346,6 +346,18 @@ DrumSynthEditor::DrumSynthEditor (DrumSynthProcessor& p) : AudioProcessorEditor 
     addAndMakeVisible (noteMap);
     noteMapAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "note_map", noteMap);
 
+    if (auto* os = dynamic_cast<juce::AudioParameterChoice*> (proc.apvts.getParameter ("oversampling")))
+        oversampling.addItemList (os->choices, 1);
+    oversampling.setTooltip ("Runs the voices at 2x or 4x the engine rate to reduce aliasing. "
+                             "Off is identical to the original engine; with it on, hi-hats and "
+                             "cymbals lose their aliasing and sound cleaner and slightly quieter.");
+    addAndMakeVisible (oversampling);
+    oversamplingAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "oversampling", oversampling);
+    oversamplingLabel.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    oversamplingLabel.setColour (juce::Label::textColourId, textDim);
+    oversamplingLabel.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (oversamplingLabel);
+
     initButton.onClick = [this]
     {
         juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Init kit",
@@ -467,6 +479,8 @@ void DrumSynthEditor::resized()
     aboutButton.setBounds (header.removeFromRight (80).reduced (10, 13));
     initButton.setBounds (header.removeFromRight (90).reduced (6, 13));
     noteMap.setBounds (header.removeFromRight (150).reduced (6, 13));
+    oversampling.setBounds (header.removeFromRight (78).reduced (6, 13));
+    oversamplingLabel.setBounds (header.removeFromRight (104).reduced (0, 13));
 
     auto right = b.removeFromRight (250);
     auto padArea = right.withTrimmedTop (28).removeFromTop (262).reduced (12, 0);

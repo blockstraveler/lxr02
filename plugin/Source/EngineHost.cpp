@@ -74,6 +74,7 @@ void EngineHost::setParam (int engineIndex, uint8_t value) { host_engine_setPara
 void EngineHost::noteOn (int voice, int note, int velocity) { host_engine_noteOn ((uint8_t) voice, (uint8_t) note, (uint8_t) velocity); }
 void EngineHost::setVoiceLevel (int voice, float level) { host_engine_setFaderVolume ((uint8_t) voice, level); }
 void EngineHost::setOut2Connected (bool c) { host_engine_setOut2Connected (c ? 1 : 0); }
+void EngineHost::setOversampling (int factor) { host_engine_setOversampling (factor); }
 void EngineHost::setVoiceOutputEnabled (int v, bool e) { host_setVoiceOutput ((uint8_t) v, e ? 1 : 0); }
 
 int EngineHost::getLatencySamples() const

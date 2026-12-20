@@ -19,6 +19,11 @@
 #include "menu/menu.h"
 #include "Parameters.h"
 #include "Soundengine/MIDI/ParameterArray.h"
+#include "Soundengine/DSPAudio/DrumVoice.h"
+#include "Soundengine/DSPAudio/Snare.h"
+#include "Soundengine/DSPAudio/HiHat.h"
+#include "Soundengine/DSPAudio/CymbalVoice.h"
+#include "host_os.h"
 
 void parameterArray_init();
 void paramToModTargetInit();
@@ -145,6 +150,20 @@ void host_engine_midi(uint8_t status, uint8_t d1, uint8_t d2)
 
 void host_engine_setFaderVolume(uint8_t idx, float v) { host_setFaderVolume(idx, v); }
 void host_engine_setOut2Connected(int c)              { host_setOut2Connected(c); }
+
+void host_engine_setOversampling(int factor)
+{
+	if (factor != 2 && factor != 4) factor = 1;
+	if (factor == host_osFactor) return;
+	host_osFactor = factor;
+	host_osReset();
+	/* phase increments are per evaluated sample: recompute them for the new rate */
+	for (int v = 0; v < 3; v++) { osc_setFreq(&voiceArray[v].osc); osc_setFreq(&voiceArray[v].modOsc); }
+	osc_setFreq(&snareVoice.osc);   osc_setFreq(&snareVoice.noiseOsc);
+	osc_setFreq(&cymbalVoice.osc);  osc_setFreq(&cymbalVoice.modOsc); osc_setFreq(&cymbalVoice.modOsc2);
+	osc_setFreq(&hatVoice.osc);     osc_setFreq(&hatVoice.modOsc);    osc_setFreq(&hatVoice.modOsc2);
+}
+int host_engine_getOversampling(void) { return host_osFactor; }
 
 void host_engine_render(float *mainL, float *mainR, float *out2L, float *out2R)
 {

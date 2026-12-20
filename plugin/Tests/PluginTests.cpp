@@ -93,6 +93,26 @@ int main (int argc, char** argv)
         }
     }
 
+    std::printf ("oversampling\n");
+    {
+        DrumSynthProcessor off, x2, x4;
+        for (auto* p : { &off, &x2, &x4 }) { p->setPlayConfigDetails (0, 4, 48000.0, 256); p->prepareToPlay (48000.0, 256); }
+        setParam (x2, "oversampling", 0.5f);
+        setParam (x4, "oversampling", 1.f);
+        const float k0 = renderPeak (off, 36, 48000.0, 256, 24000);
+        const float k2 = renderPeak (x2, 36, 48000.0, 256, 24000);
+        const float k4 = renderPeak (x4, 36, 48000.0, 256, 24000);
+        const float h4 = renderPeak (x4, 42, 48000.0, 256, 24000);
+        char msg[160];
+        std::snprintf (msg, sizeof msg, "kick peak off %.3f / 2x %.3f / 4x %.3f, hat 4x %.3f", k0, k2, k4, h4);
+        check (k0 > 0.05f && std::abs (k2 - k0) < 0.1f * k0 && std::abs (k4 - k0) < 0.1f * k0 && h4 > 0.01f, msg);
+        juce::MemoryBlock mb;
+        x4.getStateInformation (mb);
+        DrumSynthProcessor r;
+        r.setStateInformation (mb.getData(), (int) mb.getSize());
+        check (r.apvts.getParameter ("oversampling")->getValue() > 0.99f, "oversampling setting is saved");
+    }
+
     std::printf ("parameters reach the engine\n");
     {
         DrumSynthProcessor a, b;

@@ -37,6 +37,22 @@ otherwise unchanged, so it sounds like the hardware's synthesis engine.
 The engine runs at the firmware's native 44.14 kHz in 64-sample blocks, the same as the hardware,
 and is resampled to the host's sample rate.
 
+### Oversampling
+
+The **Oversampling** menu in the header (*Off*, *2x*, *4x*; automatable, saved with the project)
+runs each voice's per-sample DSP at 2× or 4× the engine rate: the oscillators, FM, click transients,
+filter, amp and drive. Each voice then goes through a 10th/11th-order elliptic decimation filter
+(flat to 19.5 kHz, at least 96 dB down where aliases would land in the audible band) before the
+mixer. Envelopes, LFOs, modulation, the sample-rate reducer, the mixer and the FX bus stay at the
+native rate and block timing, so the timing, the delay and the reverb don't change.
+
+* *Off* (the default) is bit-identical to the engine without oversampling, so it sounds like the hardware.
+* With it on, kicks and toms keep their pitch, envelopes and level (within about 0.1 dB). The
+  FM-heavy hi-hats and cymbals lose the aliasing that's part of their hardware sound. They come out
+  cleaner and darker, and the hats are about 4–6 dB quieter.
+* The decimation filter adds about 2 samples of group delay (≈45 µs), which isn't reported as latency.
+* CPU cost is small: about 2× (2x) or 4× (4x) the engine's own cost.
+
 ## Building
 
 Requires CMake ≥ 3.22, Ninja and **clang** (Xcode on macOS). JUCE 8 is a git submodule.
@@ -87,6 +103,7 @@ engine/host/       desktop glue: init, kit loading, rendering, state snapshots, 
 plugin/Source/     JUCE processor and editor; ParamTable.h is generated
 plugin/Tests/      headless plugin tests
 tools/gen_params.py  regenerates ParamTable.h from the firmware sources
+tools/gen_os_filters.py  designs the oversampling decimation filters (needs scipy)
 ```
 
 ## Not included (yet)

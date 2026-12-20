@@ -78,6 +78,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrumSynthProcessor::createLa
         juce::NormalisableRange<float> (0.f, 1.f), 1.f));
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "note_map", version }, "Note map",
         juce::StringArray { "GM drum keys", "C1 upward" }, 0));
+    // Runs the voices' per-sample DSP at 2x/4x the firmware rate to reduce aliasing.
+    // Off is bit-identical to the firmware sound.
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "oversampling", version }, "Oversampling",
+        juce::StringArray { "Off", "2x", "4x" }, 0));
     return layout;
 }
 
@@ -100,6 +104,7 @@ DrumSynthProcessor::DrumSynthProcessor()
         levelValues[(size_t) v] = apvts.getRawParameterValue (levelId (v));
     masterValue = apvts.getRawParameterValue ("master");
     noteMapValue = apvts.getRawParameterValue ("note_map");
+    oversamplingValue = apvts.getRawParameterValue ("oversampling");
 }
 
 bool DrumSynthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -188,6 +193,10 @@ void DrumSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     EngineHost::Scope scope (engine);
 
     engine.setOut2Connected (out2Active);
+    {
+        const int osIndex = juce::roundToInt (oversamplingValue->load());
+        engine.setOversampling (osIndex >= 2 ? 4 : osIndex == 1 ? 2 : 1);
+    }
     for (int v = 0; v < EngineHost::numVoiceOuts; ++v)
         engine.setVoiceOutputEnabled (v, busActive[(size_t) (2 + v)]);
     for (size_t i = 0; i < paramValues.size(); ++i)

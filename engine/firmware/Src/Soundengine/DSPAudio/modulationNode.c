@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -73,7 +75,7 @@ static void modNode_setOriginalValueChanged(ModulationNode* vm, uint16_t idx)
 // we need to restore to the original value from time to time
 void modNode_originalValueChanged(uint16_t idx)
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<6;i++)
 	{
 		modNode_setOriginalValueChanged(&velocityModulators[i],idx);
@@ -89,7 +91,7 @@ void modNode_originalValueChanged(uint16_t idx)
 //-----------------------------------------------------------------------
 IN_ITCM_RAM void modNode_resetTargets()
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<6;i++)
 	{
 		paramArray_setParameter(velocityModulators[i].destination,velocityModulators[i].originalValue);
@@ -107,7 +109,7 @@ IN_ITCM_RAM void modNode_resetTargets()
 //-----------------------------------------------------------------------
 IN_ITCM_RAM void modNode_reassignVeloMod()
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<6;i++)
 	{
 		modNode_updateValue(&velocityModulators[i], velocityModulators[i].lastVal);

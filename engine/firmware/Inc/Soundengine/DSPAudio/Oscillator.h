@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -69,49 +71,49 @@ void initOsc();
 //-----------------------------------------------------------
 
 //-----------------------------------------------------------
-void calcSineBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain);
+void calcSineBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain);
 //-----------------------------------------------------------
 int16_t calcSine(OscInfo* osc);
 //-----------------------------------------------------------
-void calcFmSineBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain);
+void calcFmSineBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain);
 //-----------------------------------------------------------
 int16_t calcFmSine(OscInfo* osc, OscInfo* modOsc);
 //-----------------------------------------------------------
-void calcFmBlock(OscInfo* osc, const int16_t table[][1024], int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain);
+void calcFmBlock(OscInfo* osc, const int16_t table[][1024], int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain);
 //-----------------------------------------------------------
 int16_t calcFm(OscInfo* osc, OscInfo* modOsc,  const int16_t table[][1024]);
 //-----------------------------------------------------------
-void calcWavetableOscBlock(OscInfo* osc, const int16_t table[][1024], int16_t* buf, const uint8_t size ,const float gain);
+void calcWavetableOscBlock(OscInfo* osc, const int16_t table[][1024], int16_t* buf, const uint16_t size ,const float gain);
 //-----------------------------------------------------------
 int16_t calcWavetableOsc(OscInfo* osc, const int16_t table[][1024]);
 //-----------------------------------------------------------
-void calcNoiseBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain);
+void calcNoiseBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain);
 //-----------------------------------------------------------
 int16_t calcNoise(OscInfo* osc);
 //-----------------------------------------------------------
 //int16_t calcSampleOscFm(OscInfo* osc, OscInfo* modOsc);
 //-----------------------------------------------------------
 //used to play back the crash cymbal sample
-//void calcSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain);
+//void calcSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain);
 //-----------------------------------------------------------
-void calcNextOscSampleBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain, const float pwm);
+void calcNextOscSampleBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain, const float pwm);
 //-----------------------------------------------------------
 // calculate an oscillator
 //int16_t calcNextOscSample(OscInfo* osc);
  //-----------------------------------------------------------
 void osc_setFreq(OscInfo* osc);
 //-----------------------------------------------------------
-void calcNextOscSampleFmBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain, const float pwm);
+void calcNextOscSampleFmBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain, const float pwm);
  //-----------------------------------------------------------
 // calculate an fm oscillator
 //int16_t calcNextOscSampleFm(OscInfo* osc, OscInfo* modOsc);
-void calcPwmBlock(OscInfo* osc, int16_t* buf, uint8_t size ,const float gain, const float pwm);
+void calcPwmBlock(OscInfo* osc, int16_t* buf, uint16_t size ,const float gain, const float pwm);
 //-----------------------------------------------------------
-//void calcSampleOscBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain);
+//void calcSampleOscBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain);
 //-----------------------------------------------------------
-void calcUserSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain);
+void calcUserSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain);
 //-----------------------------------------------------------
-void calcUserSampleOscBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain);
+void calcUserSampleOscBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain);
 //-----------------------------------------------------------
 //int16_t calcSampleOsc(OscInfo* osc);
 //-----------------------------------------------------------

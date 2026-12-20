@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -19,9 +21,16 @@
 #include "Soundengine/MIDI/MidiNoteNumbers.h"
 #include "Soundengine/Sequencer/sequencer.h"
 
+#ifdef HOST_BUILD /* HOST PORT: optional voice oversampling runs oscillators at N x the firmware rate */
+#include "host_os.h"
+#define OSC_FS host_osOscRate(REAL_FS)
+#else
+#define OSC_FS REAL_FS
+#endif
+
 static __inline uint32_t freq2PhaseIncr(const float f) //4096
 {
-	return (((TABLESIZE*f)/REAL_FS))*1048576 ; // 1048576 <-> (<<20)
+	return (((TABLESIZE*f)/OSC_FS))*1048576 ; // 1048576 <-> (<<20)
 }
 //TODO die phaseInc berechnung kann man doch sicher per LUT machen!
 //-----------------------------------------------------------
@@ -44,18 +53,18 @@ static __inline uint8_t freqToTableIndex(const float f)
 //-----------------------------------------------------------
 static __inline uint32_t freq2PhaseIncr1024(const float f)
 {
-	return (((1024*f)/REAL_FS))*4194304 ; //(<<22)
+	return (((1024*f)/OSC_FS))*4194304 ; //(<<22)
 }
 //-----------------------------------------------------------
 static __inline uint32_t freq2PhaseIncr32767(const float f)
 {
-	return (((1024*f)/REAL_FS))*131072 ; //(<<17)
+	return (((1024*f)/OSC_FS))*131072 ; //(<<17)
 }
 //-----------------------------------------------------------
-IN_ITCM_RAM void calcSineBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain)
+IN_ITCM_RAM void calcSineBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain)
 {
 	//tablesize 4096 => 0b111111111111 -> 12 bits
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;
@@ -106,9 +115,9 @@ int16_t calcSine(OscInfo* osc)
 }
 
 //-----------------------------------------------------------
-IN_ITCM_RAM void calcFmSineBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint8_t size,const float gain)
+IN_ITCM_RAM void calcFmSineBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint16_t size,const float gain)
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;
@@ -155,9 +164,9 @@ int16_t calcFmSine(OscInfo* osc, OscInfo* modOsc)
 	return oscOut;
 };
 //---------------------------------------------------------------
-IN_ITCM_RAM void calcFmBlock(OscInfo* osc, const int16_t table[][1024], int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain)
+IN_ITCM_RAM void calcFmBlock(OscInfo* osc, const int16_t table[][1024], int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain)
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;
@@ -183,9 +192,9 @@ IN_ITCM_RAM void calcFmBlock(OscInfo* osc, const int16_t table[][1024], int16_t*
 	}
 }
 //-----------------------------------------------------------
-void calcPwmFmBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain, const float pwm)
+void calcPwmFmBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain, const float pwm)
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;
@@ -247,7 +256,7 @@ int16_t calcFm(OscInfo* osc, OscInfo* modOsc, const int16_t table[][1024])
 	return oscOut;
 }
 //-----------------------------------------------------------
-IN_ITCM_RAM void calcNextOscSampleFmBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain, const float pwm)
+IN_ITCM_RAM void calcNextOscSampleFmBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain, const float pwm)
 {
 	switch(osc->waveform)
 		{
@@ -322,7 +331,7 @@ int16_t calcNextOscSampleFm(OscInfo* osc,OscInfo* modOsc)
 }
 */
 //-----------------------------------------------------------
-IN_ITCM_RAM void calcNoiseBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain)
+IN_ITCM_RAM void calcNoiseBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain)
 {
 	int i;
 	for(i=0;i<size;i++)
@@ -374,7 +383,7 @@ int16_t calcNoise(OscInfo* osc)
 	return osc->output;
 }
 //-----------------------------------------------------------
-IN_ITCM_RAM void calcNextOscSampleBlock(OscInfo* osc, int16_t* buf, const uint8_t size, const float gain, const float pwm)
+IN_ITCM_RAM void calcNextOscSampleBlock(OscInfo* osc, int16_t* buf, const uint16_t size, const float gain, const float pwm)
 {
 	switch(osc->waveform)
 		{
@@ -449,9 +458,9 @@ int16_t calcNextOscSample(OscInfo* osc)
 };
 */
 //---------------------------------------------------------------
-IN_ITCM_RAM void calcWavetableOscBlock(OscInfo* osc, const int16_t table[][1024], int16_t* buf, const uint8_t size ,const float gain)
+IN_ITCM_RAM void calcWavetableOscBlock(OscInfo* osc, const int16_t table[][1024], int16_t* buf, const uint16_t size ,const float gain)
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;
@@ -500,9 +509,9 @@ int16_t calcWavetableOsc(OscInfo* osc,  const int16_t table[][1024])
 
 //------------------------------------------------------------------
 /*
-void calcSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain)
+void calcSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain)
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase 	= osc->phase;
@@ -554,7 +563,7 @@ int16_t calcSampleOscFm(OscInfo* osc, OscInfo* modOsc)
 };
 */
 //------------------------------------------------------------------
-void calcUserSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint8_t size ,const float gain)
+void calcUserSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uint16_t size ,const float gain)
 {
 #if 0
 	//TODO optimize performance by moving sampleInfo to oscillator struct
@@ -563,7 +572,7 @@ void calcUserSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uin
 	//cast sample data to signed int16_t array
 	int16_t* sampleData = (int16_t*)((int8_t*)(info.offset));
 
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase 	= osc->phase;
@@ -591,7 +600,7 @@ void calcUserSampleOscFmBlock(OscInfo* osc,int16_t* modBuffer, int16_t* buf, uin
 #endif
 }
 //---------------------------------------------------------------
-void calcUserSampleOscBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain)
+void calcUserSampleOscBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain)
 {
 #if 0
 	//TODO optimize performance by moving sampleInfo to oscillator struct
@@ -600,7 +609,7 @@ void calcUserSampleOscBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,cons
 	//cast sample data to signed int16_t array
 	int16_t* sampleData = (int16_t*)((int8_t*)(info.offset));
 
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;
@@ -629,9 +638,9 @@ void calcUserSampleOscBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,cons
 }
 //---------------------------------------------------------------
 /*
-void calcSampleOscBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const float gain)
+void calcSampleOscBlock(OscInfo* osc, int16_t* buf, const uint16_t size ,const float gain)
 {
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;
@@ -655,12 +664,12 @@ void calcSampleOscBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,const fl
 }
 */
 //-----------------------------------------------------------
-IN_ITCM_RAM void calcPwmBlock(OscInfo* osc, int16_t* buf, uint8_t size ,const float gain, const float pwm)
+IN_ITCM_RAM void calcPwmBlock(OscInfo* osc, int16_t* buf, uint16_t size ,const float gain, const float pwm)
 {
 
 
 
-	uint8_t i;
+	uint16_t i;
 	for(i=0;i<size;i++)
 	{
 		const uint32_t oscPhase = osc->phase;

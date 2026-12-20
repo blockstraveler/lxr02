@@ -5,6 +5,8 @@
  *
  * Copyright (C) 2012-2026 Erica Synths
  * SPDX-License-Identifier: GPL-3.0-only
+ * HOST PORT (2026): block sizes and loop counters widened from uint8_t to uint16_t so voices can
+ * render oversampled blocks (Tincture plugin). Other host changes are marked "HOST PORT" inline.
  *
  * This file is part of the LXR firmware. It is licensed under the GNU General
  * Public License version 3, with the additional permission and terms in
@@ -78,7 +80,7 @@ void Cymbal_init();
 
 void Cymbal_trigger( const uint8_t vel, const uint8_t note);
 void Cymbal_updatePan();
-void Cymbal_calcSyncBlock(int16_t* buf, const uint8_t size);
+void Cymbal_calcSyncBlock(int16_t* buf, const uint16_t size);
 
 /** calculate envelopes etc (all 16 samples */
 void Cymbal_calcAsync();
