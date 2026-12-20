@@ -21,7 +21,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
       - name: Build
-        run: cmake --build build --target Tincture_VST3 TinctureTests engine_render_test engine_state_test
+        run: cmake --build build --target Tincture_VST3 TinctureTests engine_render_test engine_state_test engine_os_test
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
@@ -44,7 +44,7 @@ jobs:
           -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
 
       - name: Build
-        run: cmake --build build --target Tincture_VST3 Tincture_AU Tincture_Standalone TinctureTests engine_render_test engine_state_test
+        run: cmake --build build --target Tincture_VST3 Tincture_AU Tincture_Standalone TinctureTests engine_render_test engine_state_test engine_os_test
 
       - name: Test (engine + plugin)
         run: ctest --test-dir build --output-on-failure
