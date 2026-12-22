@@ -27,6 +27,7 @@ add_library(lxr_engine STATIC
   host/host_stubs.c
   host/host_engine.c
   host/host_os.c
+  host/host_analog.c
   host/host_state.c
 )
 target_include_directories(lxr_engine
@@ -37,7 +38,7 @@ set_target_properties(lxr_engine PROPERTIES C_STANDARD 11 C_EXTENSIONS ON POSITI
 # Firmware code is warning-heavy and written for GCC/ARM; keep the build quiet.
 target_compile_options(lxr_engine PRIVATE -w -Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=incompatible-pointer-types -fno-common -fno-strict-aliasing -ffp-contract=off)
 # Every engine TU except the snapshot code gets the state-section pragma.
-set(_force ${ENGINE_FW_SOURCES} host/host_stubs.c host/host_engine.c host/host_os.c)
+set(_force ${ENGINE_FW_SOURCES} host/host_stubs.c host/host_engine.c host/host_os.c host/host_analog.c)
 set_source_files_properties(${_force} PROPERTIES
   COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/shim/host_sections.h")
 target_link_libraries(lxr_engine PRIVATE m)
@@ -57,4 +58,7 @@ if(LXR_ENGINE_TESTS)
   add_executable(engine_os_test tests/os_test.c)
   target_link_libraries(engine_os_test PRIVATE lxr_engine m)
   add_test(NAME engine_oversampling COMMAND engine_os_test)
+  add_executable(engine_analog_test tests/analog_test.c)
+  target_link_libraries(engine_analog_test PRIVATE lxr_engine m)
+  add_test(NAME engine_analog COMMAND engine_analog_test)
 endif()

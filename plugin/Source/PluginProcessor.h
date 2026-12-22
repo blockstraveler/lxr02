@@ -58,6 +58,7 @@ private:
     void handleMidi (const juce::MidiMessage& m);
     void trigger (int voice, int note, int velocity);
     void renderRange (const std::array<float*, EngineHost::numChannels>& outs, int start, int n);
+    void applyOutputCharacter (const std::array<float*, EngineHost::numChannels>& outs, int numSamples, float character);
 
     EngineHost engine;
     std::vector<std::atomic<float>*> paramValues;   // parallel to paramtable::kParams
@@ -66,6 +67,10 @@ private:
     std::atomic<float>* masterValue = nullptr;
     std::atomic<float>* noteMapValue = nullptr;
     std::atomic<float>* oversamplingValue = nullptr;
+    std::atomic<float>* characterValue = nullptr;
+    std::atomic<float>* varianceValue = nullptr;
+    std::array<float, EngineHost::numChannels> dcX {}, dcY {};
+    float dcCoef = 0.9993f, lastCharacter = 0.f;
 
     std::atomic<uint32_t> pendingUITriggers { 0 };
     std::atomic<uint32_t> activity { 0 };

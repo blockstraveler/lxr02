@@ -82,6 +82,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrumSynthProcessor::createLa
     // Off is bit-identical to the firmware sound.
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "oversampling", version }, "Oversampling",
         juce::StringArray { "Off", "2x", "4x" }, 0));
+    // Analog behaviour. Both 0 by default, where the sound is exactly the firmware's.
+    auto percent = juce::AudioParameterFloatAttributes().withStringFromValueFunction (
+        [] (float v, int) { return juce::String (juce::roundToInt (v * 100.f)) + " %"; });
+    layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "character", version }, "Character",
+        juce::NormalisableRange<float> (0.f, 1.f), 0.f, percent));
+    layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "variance", version }, "Variance",
+        juce::NormalisableRange<float> (0.f, 1.f), 0.f, percent));
     return layout;
 }
 
@@ -105,6 +112,8 @@ DrumSynthProcessor::DrumSynthProcessor()
     masterValue = apvts.getRawParameterValue ("master");
     noteMapValue = apvts.getRawParameterValue ("note_map");
     oversamplingValue = apvts.getRawParameterValue ("oversampling");
+    characterValue = apvts.getRawParameterValue ("character");
+    varianceValue = apvts.getRawParameterValue ("variance");
 }
 
 bool DrumSynthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -124,6 +133,11 @@ void DrumSynthProcessor::prepareToPlay (double sampleRate, int)
 {
     EngineHost::Scope scope (engine);
     engine.prepare (sampleRate);
+    // every instance drifts and varies differently
+    engine.seedAnalog ((uint32_t) juce::Random::getSystemRandom().nextInt() | 1u);
+    dcCoef = (float) (1.0 - juce::MathConstants<double>::twoPi * 5.0 / sampleRate);
+    dcX.fill (0.f); dcY.fill (0.f);
+    lastCharacter = characterValue->load();
     setLatencySamples (0); // a drum machine: keep hits early rather than delay the whole track
 }
 
@@ -197,6 +211,8 @@ void DrumSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         const int osIndex = juce::roundToInt (oversamplingValue->load());
         engine.setOversampling (osIndex >= 2 ? 4 : osIndex == 1 ? 2 : 1);
     }
+    const float character = characterValue->load();
+    engine.setAnalog (character, varianceValue->load());
     for (int v = 0; v < EngineHost::numVoiceOuts; ++v)
         engine.setVoiceOutputEnabled (v, busActive[(size_t) (2 + v)]);
     for (size_t i = 0; i < paramValues.size(); ++i)
@@ -236,7 +252,40 @@ void DrumSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
     const float master = masterValue->load();
     buffer.applyGain (master * master);
+    applyOutputCharacter (outs, numSamples, character);
     midi.clear();
+}
+
+// "Character" output stage: a gentle, slightly asymmetric soft saturation
+// (unity gain for small signals, adds mostly 2nd/3rd harmonics as levels rise)
+// followed by a 5 Hz DC blocker. Bypassed completely at 0.
+void DrumSynthProcessor::applyOutputCharacter (const std::array<float*, EngineHost::numChannels>& outs,
+                                               int numSamples, float character)
+{
+    const float from = lastCharacter;
+    lastCharacter = character;
+    if (from <= 0.f && character <= 0.f)
+        return;
+    for (size_t c = 0; c < outs.size(); ++c)
+    {
+        float* x = outs[c];
+        if (x == nullptr)
+            continue;
+        float xm = dcX[c], ym = dcY[c];
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float amt = from + (character - from) * (float) (i + 1) / (float) numSamples;
+            const float d = 1.f + 1.5f * amt, bias = 0.12f * amt;
+            const float tb = std::tanh (d * bias);
+            const float norm = 1.f / (d * (1.f - tb * tb));                 // slope 1 at x = 0
+            const float sat = (std::tanh (d * (x[i] + bias)) - tb) * norm;
+            const float in = x[i] + amt * (sat - x[i]);
+            const float y = in - xm + dcCoef * ym;                          // DC blocker
+            xm = in; ym = y;
+            x[i] = amt > 0.f ? y : in;
+        }
+        dcX[c] = xm; dcY[c] = ym;
+    }
 }
 
 void DrumSynthProcessor::renderRange (const std::array<float*, EngineHost::numChannels>& outs, int start, int n)

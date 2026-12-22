@@ -43,6 +43,9 @@ public:
     void setOut2Connected (bool connected);
     /** 1 (off), 2 or 4: voice oversampling inside the engine. Cheap to call every block. */
     void setOversampling (int factor);
+    /** Analog drift / per-hit variance, 0..1 each (0 = untouched firmware sound). */
+    void setAnalog (float character, float variance);
+    void seedAnalog (uint32_t seed);
     void setVoiceOutputEnabled (int voice, bool enabled);
 
     // Render numSamples at the host rate. outs has numChannels entries in the

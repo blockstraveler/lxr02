@@ -24,8 +24,12 @@
 #ifdef HOST_BUILD /* HOST PORT: optional voice oversampling runs oscillators at N x the firmware rate */
 #include "host_os.h"
 #define OSC_FS host_osOscRate(REAL_FS)
+/* HOST PORT: optional analog drift / per-hit variance scales each voice oscillator's pitch */
+#include "host_analog.h"
+#define OSC_PMUL(o) host_analog_pitchMul(o)
 #else
 #define OSC_FS REAL_FS
+#define OSC_PMUL(o) 1.f
 #endif
 
 static __inline uint32_t freq2PhaseIncr(const float f) //4096
@@ -732,7 +736,7 @@ int16_t calcSampleOsc(OscInfo* osc)
  //-----------------------------------------------------------
 void osc_calcSineFreq(OscInfo* osc)
 {
-	osc->phaseInc = freq2PhaseIncr(osc->freq* osc->pitchMod*osc->modNodeValue);
+	osc->phaseInc = freq2PhaseIncr(osc->freq* osc->pitchMod*osc->modNodeValue*OSC_PMUL(osc));
 }
 //-----------------------------------------------------------
 void osc_calcNoiseFreq(OscInfo* osc)
@@ -742,7 +746,7 @@ void osc_calcNoiseFreq(OscInfo* osc)
 //-----------------------------------------------------------
 void osc_calcWavetableFreq(OscInfo* osc)
 {
-	const float currentFreq = osc->freq*osc->pitchMod*osc->modNodeValue;
+	const float currentFreq = osc->freq*osc->pitchMod*osc->modNodeValue*OSC_PMUL(osc);
 	osc->phaseInc = freq2PhaseIncr1024(currentFreq);
 
 	const uint8_t overtoneIndex = freqToTableIndex(currentFreq);
@@ -751,13 +755,13 @@ void osc_calcWavetableFreq(OscInfo* osc)
 //-----------------------------------------------------------
 void osc_calcSampleFreq(OscInfo* osc)
 {
-	const float currentFreq = osc->freq*osc->pitchMod*osc->modNodeValue;
+	const float currentFreq = osc->freq*osc->pitchMod*osc->modNodeValue*OSC_PMUL(osc);
 	osc->phaseInc = freq2PhaseIncr32767(currentFreq);
 }
 //-----------------------------------------------------------
 void osc_calcUserSampleFreq(OscInfo* osc)
 {
-	const float currentFreq = osc->freq*osc->pitchMod*osc->modNodeValue;
+	const float currentFreq = osc->freq*osc->pitchMod*osc->modNodeValue*OSC_PMUL(osc);
 	osc->phaseInc = freq2PhaseIncr32767(currentFreq);
 }
 //-----------------------------------------------------------

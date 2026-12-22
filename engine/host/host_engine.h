@@ -35,6 +35,11 @@ const void *host_engine_voiceStatePtr(void);
  * size, timing and the FX bus are unchanged. */
 void  host_engine_setOversampling(int factor);
 int   host_engine_getOversampling(void);
+/* Analog behaviour, 0..1 each (0 = off, bit-identical to the firmware).
+ * character: slow per-voice pitch/cutoff drift; variance: random pitch, cutoff
+ * and level offset on every hit. Seed differently per instance. */
+void  host_engine_setAnalog(float character, float variance);
+void  host_engine_seedAnalog(uint32_t seed);
 void  host_setVoiceOutput(uint8_t voice, int enabled);
 void  host_copyVoiceOutput(uint8_t voice, float *l, float *r);
 

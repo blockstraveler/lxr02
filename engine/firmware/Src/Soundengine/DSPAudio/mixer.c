@@ -35,6 +35,7 @@
  * OUTPUT_DMA_SIZE samples; everything after it (sample-rate reducer, mixer, FX)
  * is unchanged. With a factor of 1 this is exactly the original call. */
 #include "host_os.h"
+#include "host_analog.h"
 #define HOST_SYNC(n, EXPR) do { \
 	if (host_osFactor > 1) { \
 		int16_t HOST_BUF[OUTPUT_DMA_SIZE * HOST_OS_MAX]; \
@@ -43,7 +44,9 @@
 		host_osDecimate((n), HOST_BUF, sampleData); \
 	} else { \
 		int16_t* HOST_BUF = sampleData; const uint16_t HOST_SZ = OUTPUT_DMA_SIZE; EXPR; \
-	} } while (0)
+	} \
+	host_analog_applyGain((n), sampleData, OUTPUT_DMA_SIZE); /* per-hit level variance */ \
+	} while (0)
 #else
 #define HOST_SYNC(n, EXPR) do { int16_t* HOST_BUF = sampleData; const uint16_t HOST_SZ = OUTPUT_DMA_SIZE; EXPR; } while (0)
 #endif

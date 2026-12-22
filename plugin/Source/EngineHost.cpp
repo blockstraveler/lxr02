@@ -75,6 +75,8 @@ void EngineHost::noteOn (int voice, int note, int velocity) { host_engine_noteOn
 void EngineHost::setVoiceLevel (int voice, float level) { host_engine_setFaderVolume ((uint8_t) voice, level); }
 void EngineHost::setOut2Connected (bool c) { host_engine_setOut2Connected (c ? 1 : 0); }
 void EngineHost::setOversampling (int factor) { host_engine_setOversampling (factor); }
+void EngineHost::setAnalog (float character, float variance) { host_engine_setAnalog (character, variance); }
+void EngineHost::seedAnalog (uint32_t seed) { host_engine_seedAnalog (seed); }
 void EngineHost::setVoiceOutputEnabled (int v, bool e) { host_setVoiceOutput ((uint8_t) v, e ? 1 : 0); }
 
 int EngineHost::getLatencySamples() const

@@ -110,6 +110,9 @@ private:
     juce::Label oversamplingLabel { {}, "OVERSAMPLING" };
     juce::ComboBox oversampling;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> oversamplingAtt;
+    juce::Label characterLabel { {}, "CHARACTER" }, varianceLabel { {}, "VARIANCE" };
+    juce::Slider character, variance;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> characterAtt, varianceAtt;
     juce::TextButton initButton { "Init kit" };
     juce::TextButton aboutButton { "About" };
     juce::TooltipWindow tooltipWindow { this, 600 };

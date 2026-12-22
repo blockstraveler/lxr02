@@ -24,6 +24,7 @@
 #include "Soundengine/DSPAudio/HiHat.h"
 #include "Soundengine/DSPAudio/CymbalVoice.h"
 #include "host_os.h"
+#include "host_analog.h"
 
 void parameterArray_init();
 void paramToModTargetInit();
@@ -137,6 +138,7 @@ uint8_t host_engine_getParam(uint16_t paramNumber)
 void host_engine_noteOn(uint8_t voice, uint8_t note, uint8_t velocity)
 {
 	if (voice > 6 || velocity == 0) return;
+	host_analog_onTrigger(voice);
 	voiceControl_noteOn(voice, note, velocity, 0);
 }
 
@@ -165,9 +167,13 @@ void host_engine_setOversampling(int factor)
 }
 int host_engine_getOversampling(void) { return host_osFactor; }
 
+void host_engine_setAnalog(float character, float variance) { host_analog_set(character, variance); }
+void host_engine_seedAnalog(uint32_t seed) { host_analog_seed(seed); }
+
 void host_engine_render(float *mainL, float *mainR, float *out2L, float *out2R)
 {
 	systick_ticks++;
+	host_analog_tick();
 	/* mixer_calcNextSampleBlock(output, output2): routing "St1"/DAC1 (the
 	 * default, main out) is written to output2, "St2"/DAC2 (out 2) to output. */
 	mixer_calcNextSampleBlock(s_out2, s_out1);

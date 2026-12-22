@@ -358,6 +358,26 @@ DrumSynthEditor::DrumSynthEditor (DrumSynthProcessor& p) : AudioProcessorEditor 
     oversamplingLabel.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (oversamplingLabel);
 
+    auto setupHeaderKnob = [this] (juce::Slider& s, juce::Label& l, const char* id, const char* tip)
+    {
+        s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+        s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        s.setPopupDisplayEnabled (true, true, this);
+        s.setTooltip (tip);
+        addAndMakeVisible (s);
+        l.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+        l.setColour (juce::Label::textColourId, textDim);
+        l.setJustificationType (juce::Justification::centredRight);
+        addAndMakeVisible (l);
+        return std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, id, s);
+    };
+    characterAtt = setupHeaderKnob (character, characterLabel, "character",
+        "Analog character: each voice's pitch and filter cutoff drift slowly on their own, and the outputs "
+        "go through a gentle saturating output stage. 0 % is the original engine sound.");
+    varianceAtt = setupHeaderKnob (variance, varianceLabel, "variance",
+        "Variance: every hit gets a small random change of pitch (up to about 18 cents), filter cutoff "
+        "(up to 10 %) and level (up to 1.5 dB), so repeated hits are never identical. 0 % is off.");
+
     initButton.onClick = [this]
     {
         juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Init kit",
@@ -448,10 +468,10 @@ void DrumSynthEditor::paint (juce::Graphics& g)
     g.fillRect (header.removeFromBottom (1.f));
     g.setColour (textHi);
     g.setFont (juce::Font (juce::FontOptions (24.f, juce::Font::bold)));
-    g.drawText (juce::String (JucePlugin_Name).toUpperCase(), 18, 0, 300, 52, juce::Justification::centredLeft);
+    g.drawText (juce::String (JucePlugin_Name).toUpperCase(), 18, 4, 300, 28, juce::Justification::centredLeft);
     g.setColour (textDim);
-    g.setFont (12.f);
-    g.drawText ("six-voice drum synthesizer", 18 + 170, 0, 300, 52, juce::Justification::centredLeft);
+    g.setFont (11.f);
+    g.drawText ("six-voice drum synthesizer", 19, 30, 200, 14, juce::Justification::centredLeft);
 
     auto right = getLocalBounds().removeFromRight (250).withTrimmedTop (52);
     g.setColour (bg);
@@ -481,6 +501,10 @@ void DrumSynthEditor::resized()
     noteMap.setBounds (header.removeFromRight (150).reduced (6, 13));
     oversampling.setBounds (header.removeFromRight (78).reduced (6, 13));
     oversamplingLabel.setBounds (header.removeFromRight (104).reduced (0, 13));
+    variance.setBounds (header.removeFromRight (46).reduced (4, 6));
+    varianceLabel.setBounds (header.removeFromRight (68).reduced (0, 13));
+    character.setBounds (header.removeFromRight (46).reduced (4, 6));
+    characterLabel.setBounds (header.removeFromRight (78).reduced (0, 13));
 
     auto right = b.removeFromRight (250);
     auto padArea = right.withTrimmedTop (28).removeFromTop (262).reduced (12, 0);

@@ -157,8 +157,18 @@ float removeMaliciousSample(float in)
 #define USE_FMAF 0
 #ifdef HOST_BUILD /* HOST PORT: with voice oversampling the normalised cutoff is divided by N */
 #include "host_os.h"
-#define SVF_F(fl) ((fl)->f / (float)host_osFactor)
-#define SVF_G(fl) (host_osFactor > 1 ? fastTan(M_PI * SVF_F(fl)) : (fl)->g)
+#include "host_analog.h"
+/* HOST PORT: the optional analog drift / per-hit variance also scales the cutoff */
+static inline float SVF_F(const ResonantFilter* fl)
+{
+	const float m = host_analog_cutoffMul(fl);
+	const float f = m == 1.f ? fl->f : fminf(fl->f * m, 0.45f);
+	return f / (float)host_osFactor;
+}
+static inline float SVF_G(const ResonantFilter* fl)
+{
+	return (host_osFactor > 1 || host_anActive) ? fastTan(M_PI * SVF_F(fl)) : fl->g;
+}
 #else
 #define SVF_F(fl) ((fl)->f)
 #define SVF_G(fl) ((fl)->g)

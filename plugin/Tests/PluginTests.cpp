@@ -113,6 +113,30 @@ int main (int argc, char** argv)
         check (r.apvts.getParameter ("oversampling")->getValue() > 0.99f, "oversampling setting is saved");
     }
 
+    std::printf ("analog character and variance\n");
+    {
+        DrumSynthProcessor off, an;
+        for (auto* p : { &off, &an }) { p->setPlayConfigDetails (0, 4, 48000.0, 256); p->prepareToPlay (48000.0, 256); }
+        setParam (an, "character", 1.f);
+        setParam (an, "variance", 1.f);
+        float lo = 1e9f, hi = 0.f, k0 = 0.f;
+        for (int k = 0; k < 6; ++k)
+        {
+            k0 = renderPeak (off, 38, 48000.0, 256, 12000);
+            const float pk = renderPeak (an, 38, 48000.0, 256, 12000);
+            lo = juce::jmin (lo, pk); hi = juce::jmax (hi, pk);
+        }
+        char msg[160];
+        std::snprintf (msg, sizeof msg, "snare peak off %.3f, analog %.3f..%.3f", k0, lo, hi);
+        check (lo > 0.5f * k0 && hi < 1.5f * k0 && hi > lo, msg);
+        juce::MemoryBlock mb;
+        an.getStateInformation (mb);
+        DrumSynthProcessor r;
+        r.setStateInformation (mb.getData(), (int) mb.getSize());
+        check (r.apvts.getParameter ("character")->getValue() > 0.99f && r.apvts.getParameter ("variance")->getValue() > 0.99f,
+               "character and variance are saved");
+    }
+
     std::printf ("parameters reach the engine\n");
     {
         DrumSynthProcessor a, b;

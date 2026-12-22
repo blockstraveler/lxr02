@@ -37,6 +37,21 @@ otherwise unchanged, so it sounds like the hardware's synthesis engine.
 The engine runs at the firmware's native 44.14 kHz in 64-sample blocks, the same as the hardware,
 and is resampled to the host's sample rate.
 
+### Character and variance
+
+Two knobs in the header add analog-style behaviour. Both are automatable, saved with the project and
+**0 % by default, where the output is bit-identical to the original engine.**
+
+* **Character:** each voice's oscillator pitch drifts slowly and independently (a mean-reverting
+  random walk, about ±5 cents at 100 % over tens of seconds), and so does its filter cutoff (about
+  ±6 %). All outputs also pass through a gentle, slightly asymmetric soft-saturation stage, with
+  unity gain for quiet signals and rounder peaks on loud hits, followed by a DC blocker.
+* **Variance:** every hit gets its own small random offset of pitch (up to ±18 cents), filter cutoff
+  (up to ±10 %) and level (up to ±1.5 dB), so repeated hits are never identical. Small offsets are
+  more likely than large ones.
+
+Each plugin instance gets its own random seed, so two instances don't drift in step.
+
 ### Oversampling
 
 The **Oversampling** menu in the header (*Off*, *2x*, *4x*; automatable, saved with the project)
